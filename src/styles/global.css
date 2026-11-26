@@ -1221,6 +1221,8 @@ main div[style*="gap: 0.6rem"][style*="grid-template-columns"] > div {
 .work-card__status { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 600; }
 .work-card__status::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #3f9b63; }
 .work-card__status--wip::before { background: #d4a017; }
+.work-note { max-width: 46rem; margin: 0 0 2.5rem; color: var(--color-text-muted); line-height: 1.65; }
+.work-card__year { font-family: var(--font-mono); font-size: 0.78rem; }
 .work-card__name { font-size: 1.6rem; margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 .work-card__desc { font-size: 0.92rem; line-height: 1.65; color: var(--color-text-muted); margin: 0; }
 .work-card__tech { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 1.25rem 0 0; margin: auto 0 0; }

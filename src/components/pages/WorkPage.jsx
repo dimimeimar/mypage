@@ -4,7 +4,7 @@ import { workData } from '../../data/work_data';
 import PageHero from '../common/PageHero';
 import CtaBand from '../common/CtaBand';
 
-const GROUPS = ['web', 'other'];
+const GROUPS = ['web', 'other', 'thesis'];
 
 const WorkPage = () => {
   const { language } = useTranslation();
@@ -18,7 +18,8 @@ const WorkPage = () => {
       {GROUPS.map((group, gi) => (
         <section key={group} className={`band${gi % 2 ? ' band--alt' : ''}`}>
           <div className="container">
-            <h2 className="band__title" style={{ marginBottom: '2.5rem' }}>{d.groups[group]}</h2>
+            <h2 className="band__title" style={{ marginBottom: d.notes?.[group] ? '1rem' : '2.5rem' }}>{d.groups[group]}</h2>
+            {d.notes?.[group] && <p className="work-note">{d.notes[group]}</p>}
             <div className="work-grid">
               {workData.projects.filter((p) => p.group === group).map((p) => {
                 const Tag = p.url ? 'a' : 'div';
@@ -28,6 +29,7 @@ const WorkPage = () => {
                     <div className="work-card__top">
                       <span className={`work-card__status work-card__status--${p.status}`}>{d.status[p.status]}</span>
                       {p.url && <ArrowUpRight size={18} aria-label={d.visit} />}
+                      {p.year && <span className="work-card__year">{p.year}</span>}
                     </div>
                     <h3 className="work-card__name">{p.name}</h3>
                     <p className="work-card__desc">{p[lang]}</p>
