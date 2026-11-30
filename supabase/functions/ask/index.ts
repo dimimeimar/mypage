@@ -81,8 +81,14 @@ Deno.serve(async (req) => {
     .filter((t: { role?: string; text?: unknown }) => (t?.role === 'user' || t?.role === 'assistant') && typeof t.text === 'string')
     .map((t: { role: 'user' | 'assistant'; text: string }) => ({ role: t.role, text: t.text.slice(0, 600) }));
 
-  const log = (status: Status, top: number | null, sources: string[]) =>
-    db.from('assistant_log').insert({ lang, question, status, top_sim: top, sources }).then(() => {}, () => {});
+  // Αν η στήλη "answer" δεν υπάρχει ακόμα (δεν έτρεξε το 011), καταγράφεται η ερώτηση χωρίς απάντηση
+  const log = async (status: Status, top: number | null, sources: string[], answer: string | null = null) => {
+    const row = { lang, question, status, top_sim: top, sources };
+    try {
+      const { error } = await db.from('assistant_log').insert({ ...row, answer });
+      if (error) await db.from('assistant_log').insert(row);
+    } catch { /* η καταγραφή δεν πρέπει ποτέ να χαλάει την απάντηση */ }
+  };
 
   const fail = async (status: Status, top: number | null = null, sources: string[] = [], detail = '') => {
     await log(status, top, sources);
@@ -123,7 +129,7 @@ Deno.serve(async (req) => {
     const sources = declined ? [] : used.filter((h) => h.url && !seen.has(h.url) && seen.add(h.url)).slice(0, 3)
       .map((h) => ({ title: h.title, url: h.url }));
     const status: Status = declined ? 'declined' : 'ok';
-    await log(status, top, sources.map((s) => s.url));
+    await log(status, top, sources.map((s) => s.url), answer);
     return send({ answer, sources, status, ...(DEBUG ? { detail: `top_sim=${top.toFixed(3)}` } : {}) });
   } catch (e) {
     const detail = e instanceof Error ? e.message : JSON.stringify(e);

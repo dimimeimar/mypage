@@ -128,3 +128,13 @@
 .adm-h2 { margin: 1.5rem 0 0.6rem; font: 700 0.95rem var(--font-body); }
 .adm-item--slim { padding: 0.55rem 0.85rem; font-size: 0.88rem; }
 @media (max-width: 520px) { .adm-facts { grid-template-columns: repeat(2, 1fr); } }
+
+/* Ψηφιακή Γραμματεία: ερωτήσεις επισκεπτών */
+.adm-ask { padding: 0.85rem 1.1rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.adm-ask__row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.adm-ask__row .adm-item__main { overflow-wrap: anywhere; }
+.adm-ask__toggle { margin-top: 0.5rem; padding: 0; background: none; border: 0; color: var(--color-teal); font: 600 0.82rem var(--font-body); cursor: pointer; }
+.adm-ask__answer { margin-top: 0.6rem; padding: 0.8rem 0.95rem; border-left: 3px solid var(--color-teal); background: var(--color-teal-pale); border-radius: 0 var(--radius) var(--radius) 0; font-size: 0.9rem; line-height: 1.6; }
+.adm-ask__answer p { margin: 0 0 0.4rem; }
+.adm-ask__del { padding: 0; background: none; border: 0; color: #b3261e; font: 600 0.8rem var(--font-body); cursor: pointer; }
+.adm-cards + .adm-toolbar { margin-top: 1.5rem; }

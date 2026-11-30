@@ -25,6 +25,7 @@ const TABS = [
   ['schedule', 'Πρόγραμμα'],
   ['add', 'Νέο'],
   ['users', 'Χρήστες'],
+  ['assistant', 'Γραμματεία'],
   ['whitelist', 'Whitelist'],
   ['bulk', 'Μαζική ακύρωση'],
   ['stats', 'Στατιστικά'],
@@ -423,6 +424,151 @@ const Users = ({ notify }) => {
   );
 };
 
+/* ───────── Ψηφιακή Γραμματεία: τι ρωτάνε οι επισκέπτες ───────── */
+const ASK_STATUS = {
+  ok: ['Απαντήθηκε', 'approved'],
+  declined: ['Εκτός θέματος', 'pending'],
+  no_context: ['Χωρίς πληροφορία', 'pending'],
+  user_limit: ['Όριο χρήστη', 'cancelled'],
+  global_limit: ['Ημερήσιο όριο', 'cancelled'],
+  error: ['Σφάλμα', 'cancelled'],
+};
+const ASK_FILTERS = [['all', 'Όλες'], ['unanswered', 'Χωρίς απάντηση'], ['ok', 'Απαντήθηκαν']];
+const PAGE = 100;
+const norm = (q) => q.toLowerCase().replace(/[;?.!,]+/g, '').replace(/\s+/g, ' ').trim();
+const fmtFull = (iso) => new Date(iso).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const Assistant = ({ notify }) => {
+  const [rows, setRows] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('recent');
+  const [openId, setOpenId] = useState(null);
+
+  const load = useCallback(async (from = 0) => {
+    const { data, error, count } = await supabase
+      .from('assistant_log').select('*', { count: 'exact' })
+      .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+    if (error) { notify(errText(error), 'err'); setRows((r) => r || []); return; }
+    setTotal(count || 0);
+    setRows((prev) => (from === 0 ? data : [...(prev || []), ...data]));
+  }, [notify]);
+
+  useEffect(() => { load(0); }, [load]);
+
+  const remove = async (row) => {
+    if (!window.confirm('Διαγραφή αυτής της ερώτησης από το αρχείο;')) return;
+    const { error } = await supabase.from('assistant_log').delete().eq('id', row.id);
+    if (error) { notify(errText(error), 'err'); return; }
+    setRows((r) => r.filter((x) => x.id !== row.id));
+    setTotal((n) => n - 1);
+  };
+
+  if (!rows) return <p className="adm-muted">Φόρτωση...</p>;
+
+  const real = rows.filter((r) => !['user_limit', 'global_limit'].includes(r.status));
+  const unanswered = (r) => r.status === 'no_context' || r.status === 'declined' || r.status === 'error';
+  const needle = q.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => (filter === 'unanswered' ? unanswered(r) : filter === 'ok' ? r.status === 'ok' : true))
+    .filter((r) => !needle || (r.question || '').toLowerCase().includes(needle));
+
+  const dayAgo = Date.now() - 864e5;
+  const weekAgo = Date.now() - 7 * 864e5;
+  const todayCount = rows.filter((r) => new Date(r.created_at).getTime() > dayAgo).length;
+  const weekCount = rows.filter((r) => new Date(r.created_at).getTime() > weekAgo).length;
+  const noAnswer = real.length ? Math.round((real.filter(unanswered).length / real.length) * 100) : 0;
+
+  // "Πιο συχνές": ομαδοποίηση ίδιων ερωτήσεων
+  const groups = Object.values(shown.reduce((acc, r) => {
+    const k = norm(r.question || '');
+    if (!k) return acc;
+    acc[k] = acc[k] || { key: k, text: r.question, count: 0, last: r.created_at, status: r.status };
+    acc[k].count += 1;
+    return acc;
+  }, {})).sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+
+  return (
+    <div>
+      <div className="adm-cards">
+        <div className="adm-card"><b>{total}</b><span>ερωτήσεις συνολικά</span></div>
+        <div className="adm-card"><b>{todayCount}</b><span>τελευταίο 24ωρο</span></div>
+        <div className="adm-card"><b>{weekCount}</b><span>τελευταίες 7 ημέρες</span></div>
+        <div className="adm-card"><b>{noAnswer}%</b><span>χωρίς απάντηση</span></div>
+      </div>
+
+      <div className="adm-toolbar">
+        <input type="search" className="adm-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Αναζήτηση στις ερωτήσεις" aria-label="Αναζήτηση ερώτησης" />
+        <div className="adm-chips" role="group" aria-label="Φίλτρο">
+          {ASK_FILTERS.map(([key, label]) => (
+            <button key={key} type="button" className={filter === key ? 'is-active' : ''} onClick={() => setFilter(key)}>{label}</button>
+          ))}
+        </div>
+        <div className="adm-chips" role="group" aria-label="Προβολή">
+          <button type="button" className={view === 'recent' ? 'is-active' : ''} onClick={() => setView('recent')}>Πρόσφατες</button>
+          <button type="button" className={view === 'top' ? 'is-active' : ''} onClick={() => setView('top')}>Πιο συχνές</button>
+        </div>
+      </div>
+      <p className="adm-muted adm-count">
+        Οι ερωτήσεις αποθηκεύονται χωρίς όνομα ή IP. «Χωρίς απάντηση» δείχνει τι ψάχνουν οι επισκέπτες και δεν υπάρχει στο site.
+      </p>
+
+      {!shown.length ? <p className="adm-muted">Καμία ερώτηση ακόμα.</p> : view === 'top' ? (
+        <ul className="adm-list">
+          {groups.slice(0, 60).map((g) => (
+            <li key={g.key} className="adm-item adm-item--slim">
+              <div className="adm-item__main"><strong>{g.text}</strong><span className="adm-muted">τελευταία φορά {fmtFull(g.last)}</span></div>
+              <span className="adm-badge">{g.count}×</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="adm-list">
+          {shown.map((r) => {
+            const [label, tone] = ASK_STATUS[r.status] || [r.status, 'cancelled'];
+            const open = openId === r.id;
+            return (
+              <li key={r.id} className="adm-ask">
+                <div className="adm-ask__row">
+                  <div className="adm-item__main">
+                    <strong>{r.question}</strong>
+                    <span className="adm-muted">
+                      {fmtFull(r.created_at)} · {r.lang === 'en' ? 'English' : 'Ελληνικά'}
+                      {r.top_sim != null && ` · ομοιότητα ${Number(r.top_sim).toFixed(2)}`}
+                    </span>
+                  </div>
+                  <span className={`adm-badge adm-badge--${tone}`}>{label}</span>
+                </div>
+                {(r.answer || r.sources?.length > 0) && (
+                  <>
+                    <button type="button" className="adm-ask__toggle" onClick={() => setOpenId(open ? null : r.id)} aria-expanded={open}>
+                      {open ? 'Απόκρυψη απάντησης' : 'Δες την απάντηση'}
+                    </button>
+                    {open && (
+                      <div className="adm-ask__answer">
+                        {r.answer ? <p>{r.answer}</p> : <p className="adm-muted">Η απάντηση δεν αποθηκεύτηκε (παλιά εγγραφή).</p>}
+                        {r.sources?.length > 0 && <p className="adm-muted">Πηγές: {r.sources.join(', ')}</p>}
+                        <button type="button" className="adm-ask__del" onClick={() => remove(r)}>Διαγραφή ερώτησης</button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {rows.length < total && (
+        <div style={{ marginTop: '1.25rem' }}>
+          <button type="button" className="btn-outline" onClick={() => load(rows.length)}>Φόρτωση παλαιότερων ({total - rows.length})</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ───────── Μαζική ακύρωση ───────── */
 const Bulk = ({ notify, sync }) => {
   const [q, setQ] = useState('');
@@ -580,7 +726,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: Schedule, add: AddLesson, users: Users, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: Schedule, add: AddLesson, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
 
   return (
     <div>
