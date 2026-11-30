@@ -37,9 +37,21 @@ export const calendarData = {
       items: [
         'Κάντε κλικ σε μια κενή θέση για να ξεκινήσετε κράτηση',
         'Κάντε κλικ σε υπάρχον μάθημα για λεπτομέρειες',
-        'Οι ακυρώσεις επιτρέπονται μέχρι 24 ώρες πριν'
+        'Αν κάνατε λάθος, μπορείτε να ακυρώσετε την κράτηση μέσα σε 10 λεπτά. Για αλλαγές αργότερα, επικοινωνήστε μαζί μου'
       ]
     },
+    undo: {
+      booked: 'Η κράτησή σας επιβεβαιώθηκε',
+      requested: 'Το αίτημά σας στάλθηκε',
+      window: 'Μπορείτε να την ακυρώσετε για ακόμα',
+      button: 'Ακύρωση κράτησης',
+      working: 'Ακύρωση...',
+      done: 'Η κράτηση ακυρώθηκε.',
+      closed: 'Το χρονικό όριο ακύρωσης έληξε. Επικοινωνήστε μαζί μου για αλλαγές.',
+      failed: 'Η ακύρωση δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
+      dismiss: 'Κλείσιμο'
+    },
+    signInHint: { text: 'Έχετε δικαίωμα άμεσης κράτησης;', link: 'Σύνδεση' },
     alerts: {
       overlapSelect: 'Αυτή η ώρα είναι ήδη κλεισμένη. Παρακαλώ επιλέξτε άλλη.',
       overlapSubmit: 'Αυτή η ώρα έχει ήδη κλειστεί. Παρακαλώ επιλέξτε άλλη.',
@@ -129,9 +141,21 @@ export const calendarData = {
       items: [
         'Click an empty slot to start a booking',
         'Click an existing lesson for details',
-        'Cancellations are allowed up to 24 hours before'
+        'If you made a mistake, you can cancel the booking within 10 minutes. For later changes, please contact me'
       ]
     },
+    undo: {
+      booked: 'Your booking is confirmed',
+      requested: 'Your request has been sent',
+      window: 'You can still cancel it for',
+      button: 'Cancel booking',
+      working: 'Cancelling...',
+      done: 'The booking was cancelled.',
+      closed: 'The cancellation window has closed. Please contact me for changes.',
+      failed: 'The cancellation did not complete. Please try again.',
+      dismiss: 'Close'
+    },
+    signInHint: { text: 'Do you have direct booking access?', link: 'Sign in' },
     alerts: {
       overlapSelect: 'This time slot is already booked. Please choose another.',
       overlapSubmit: 'This time slot has already been booked. Please choose another.',

@@ -21,7 +21,11 @@ import {
     RefreshCw
 } from 'lucide-react';
 import BookingModal from '../common/BookingModal';
-import { fetchBusy, createBookingRequest } from '../../services/bookingService';
+import { Link } from 'react-router-dom';
+import { fetchBusy, createBookingRequest, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
+import RecentBookingBar from '../common/RecentBookingBar';
+import { accountEnabled } from '../../constants/features';
+import { ROUTES } from '../../constants/routes';
 import { useTranslation } from '../../hooks/useTranslation';
 import { calendarData, STATUS_COLORS } from '../../data/calendar_data';
 import PageHero from '../common/PageHero';
@@ -80,7 +84,8 @@ const CalToolbar = ({ label, onNavigate, onView, view, views, localizer: { messa
 const CalendarPage = () => {
     const { language } = useTranslation();
     const t = calendarData[language] || calendarData.el;
-    const { user, profile, canBookDirect } = useAuth();
+    const { ready: authReady, user, profile, canBookDirect } = useAuth();
+    const [recent, setRecent] = useState(loadRecent);
     const prefill = useMemo(() => (user ? { email: user.email, name: profile?.full_name || '' } : null), [user, profile]);
 
     // Μία πηγή: η βάση (Supabase). Δείχνει μόνο ώρες, όχι ονόματα.
@@ -157,6 +162,36 @@ const CalendarPage = () => {
             document.removeEventListener('visibilitychange', onVisible);
         };
     }, [reloadKey]);
+
+    const dropRecent = useCallback(() => { clearRecent(); setRecent(null); }, []);
+
+    const undoRecent = async () => {
+        const r = await cancelRecentBooking(recent.id, recent.token);
+        if (!r.success) {
+            alert(r.closed ? t.undo.closed : t.undo.failed);
+            if (r.closed) dropRecent();
+            return;
+        }
+        // Ενημέρωση email προς εμένα (ίδιο πρότυπο με τις κρατήσεις)
+        emailjs.send(
+            import.meta.env.VITE_EMAILJS_SERVICE_ID,
+            import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+            {
+                title: recent.title,
+                email_subject: `Ακύρωση κράτησης: ${recent.title}`,
+                intro: 'Ο μαθητής ακύρωσε την κράτηση που μόλις έκανε.',
+                kind: 'cancel',
+                student_email: user?.email || '-',
+                date: new Date(recent.startIso).toLocaleDateString(t.booking.dateLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+                time: `${new Date(recent.startIso).toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })} - ${new Date(recent.endIso).toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })}`,
+                notes: 'Ακυρώθηκε μέσα στο παράθυρο μετανοίας.'
+            },
+            import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+        );
+        setEvents((prev) => prev.filter((e) => e.id !== recent.id));
+        dropRecent();
+        setReloadKey((k) => k + 1);
+    };
 
     const addLocalEvent = (ev) => setEvents((prev) => [...prev, ev]);
 
@@ -289,8 +324,20 @@ const CalendarPage = () => {
                 import.meta.env.VITE_EMAILJS_PUBLIC_KEY
             );
 
+            const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+            setRecent(saveRecent({
+                id: result.id,
+                token: result.cancelToken,
+                until: Date.now() + GRACE_MINUTES * 60 * 1000,
+                direct,
+                title: bookingData.title,
+                label: bookingData.startTime.toLocaleString(t.booking.dateLocale, dateOpts),
+                startIso: bookingData.startTime.toISOString(),
+                endIso: bookingData.endTime.toISOString(),
+            }));
+
             addLocalEvent({
-                id: `pending-${Date.now()}`,
+                id: result.id,
                 start: bookingData.startTime,
                 end: bookingData.endTime,
                 bookedBy: direct ? 'verified_user' : 'pending_request'
@@ -319,6 +366,12 @@ const CalendarPage = () => {
                     </div>
 
                     {canBookDirect && <p className="cal-direct">{t.directBanner}</p>}
+                    {accountEnabled && authReady && !user && (
+                        <p className="cal-direct cal-direct--hint">{t.signInHint.text} <Link to={ROUTES.LOGIN}>{t.signInHint.link}</Link></p>
+                    )}
+                    {recent && (
+                        <RecentBookingBar recent={recent} t={t} onCancel={undoRecent} onExpire={dropRecent} onDismiss={dropRecent} />
+                    )}
 
                     {/* Μπάρα κατάστασης: όταν μια προσπάθεια αποτύχει, ή σε ανανέωση μετά το πρώτο φόρτωμα */}
                     {sync !== 'ok' && (hasSynced || sync === 'retrying') && (

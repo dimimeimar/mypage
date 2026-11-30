@@ -32,7 +32,13 @@ export const fetchBusy = async (from, to) => {
  * περνάει μόνο του στο Google Calendar (με πρόσκληση στο Gmail του μαθητή) στον επόμενο συγχρονισμό. Η βάση ελέγχει όλους τους κανόνες.
  */
 export const createBookingRequest = async ({ title, studentEmail, startTime, endTime, notes, userId, direct }) => {
+  // Το id και το μυστικό token φτιάχνονται εδώ, ώστε ο επισκέπτης (χωρίς login, χωρίς δικαίωμα ανάγνωσης)
+  // να μπορεί να ακυρώσει τη μόλις γινόμενη κράτηση μέσα στο παράθυρο μετανοίας.
+  const id = crypto.randomUUID();
+  const cancelToken = crypto.randomUUID();
   const { error } = await supabase.from('lessons').insert({
+    id,
+    cancel_token: cancelToken,
     kind: 'lesson',
     status: direct ? 'approved' : 'pending',
     user_id: userId || null,
@@ -46,5 +52,34 @@ export const createBookingRequest = async ({ title, studentEmail, startTime, end
     console.error('createBookingRequest failed:', error.message);
     return { success: false, error };
   }
+  return { success: true, id, cancelToken };
+};
+
+/** Ακύρωση της μόλις γινόμενης κράτησης (μέσα στο παράθυρο μετανοίας). */
+export const cancelRecentBooking = async (id, cancelToken) => {
+  const { error } = await supabase.rpc('cancel_recent_lesson', { p_id: id, p_token: cancelToken });
+  if (error) {
+    const closed = /cancel_window_closed/.test(error.message || '');
+    if (!closed) console.error('cancelRecentBooking failed:', error.message);
+    return { success: false, closed };
+  }
   return { success: true };
+};
+
+export const GRACE_MINUTES = 10;
+
+/* Η τελευταία κράτηση αυτού του browser, για το παράθυρο μετανοίας (επιβιώνει σε refresh). */
+const RECENT_KEY = 'recent-booking-v1';
+export const loadRecent = () => {
+  try {
+    const r = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null');
+    return r && r.until > Date.now() ? r : null;
+  } catch { return null; }
+};
+export const saveRecent = (r) => {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch { /* ιδιωτική περιήγηση: δεν πειράζει */ }
+  return r;
+};
+export const clearRecent = () => {
+  try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
 };

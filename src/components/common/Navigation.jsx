@@ -5,6 +5,7 @@ import { NAV_ITEMS, ROUTES } from '../../constants/routes';
 import { getString } from '../../data/strings';
 import { useLanguage } from '../../contexts/LanguageContext';
 import LanguageSelector from './LanguageSelector';
+import AccountMenu, { AccountMobile } from './AccountMenu';
 
 const Navigation = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -106,6 +107,7 @@ const Navigation = () => {
                 })}
 
                 <LanguageSelector />
+                <AccountMenu />
 
                 <Link to={ROUTES.CONTACT} className="btn-primary nav__cta">
                   {label('contact')}
@@ -167,6 +169,7 @@ const Navigation = () => {
           <div style={{ marginTop: '0.5rem' }}>
             <LanguageSelector />
           </div>
+          <AccountMobile onNavigate={() => setMobileMenuOpen(false)} />
         </div>
       )}
     </>

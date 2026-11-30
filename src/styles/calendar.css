@@ -505,3 +505,21 @@
   margin: 0; padding: 0.7rem 1.25rem; font-size: 0.88rem;
   background: var(--color-teal-pale); color: var(--color-text); border-bottom: 1px solid var(--color-border);
 }
+
+.cal-direct--hint a { color: var(--color-teal); font-weight: 600; text-decoration: underline; }
+
+/* Παράθυρο μετανοίας μετά από κράτηση */
+.cal-undo {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.85rem 1.25rem; background: #e8f5ec; color: #14452a; border-bottom: 1px solid var(--color-border);
+}
+.cal-undo__text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; font-size: 0.9rem; }
+.cal-undo__time b { font-variant-numeric: tabular-nums; }
+.cal-undo__actions { display: flex; align-items: center; gap: 0.4rem; }
+.cal-undo__btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem;
+  background: transparent; color: inherit; border: 1px solid currentColor; border-radius: var(--radius);
+  font: 600 0.82rem var(--font-body); cursor: pointer;
+}
+.cal-undo__btn:disabled { opacity: 0.6; cursor: default; }
+.cal-undo__x { background: none; border: 0; color: inherit; cursor: pointer; padding: 0.3rem; display: grid; place-items: center; }

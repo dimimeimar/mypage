@@ -496,6 +496,22 @@ main div[style*="gap: 0.6rem"][style*="grid-template-columns"] > div {
   height: 1.5px;
   background: currentColor;
 }
+.nav__account {
+  display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0;
+  border: 1px solid var(--color-border); border-radius: 50%; background: transparent; color: var(--color-text-muted);
+  font: 700 0.85rem var(--font-body); cursor: pointer; text-decoration: none; transition: color 0.15s, border-color 0.15s;
+}
+.nav__account:hover { color: var(--color-text); border-color: var(--color-teal); }
+.nav__account--on { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.nav__account--on:hover { color: #fff; }
+.account-pop__who { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.7rem 0.9rem 0.8rem; margin-bottom: 0.3rem; border-bottom: 1px solid var(--color-border); font-size: 0.86rem; overflow-wrap: anywhere; }
+.account-pop__who span { color: var(--color-text-muted); font-size: 0.8rem; }
+.account-pop__who em { font-style: normal; font-size: 0.74rem; color: var(--color-teal); font-weight: 600; }
+.mobile-menu__account-group { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.mobile-menu__account {
+  display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; padding: 0.5rem 1rem;
+  background: none; border: 0; color: var(--color-text-muted); font: 500 1rem var(--font-body); text-decoration: none; cursor: pointer;
+}
 .nav__cta { padding: 0.7rem 1.5rem; font-size: 0.72rem; margin-left: 0.75rem; }
 
 .menu-pop {

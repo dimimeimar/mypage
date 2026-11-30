@@ -10,8 +10,8 @@ import '../../styles/admin.css';
 const TEXT = {
   el: {
     title: 'Σύνδεση',
-    subtitle: 'Για μαθητές με δικαίωμα άμεσης κράτησης και για τη διαχείριση.',
-    body: 'Η σύνδεση δεν είναι απαραίτητη για να κλείσετε μάθημα. Χρειάζεται μόνο αν σας έχω δώσει δικαίωμα άμεσης κράτησης.',
+    subtitle: 'Ο λογαριασμός σας στο ημερολόγιο μαθημάτων.',
+    body: 'Συνδεθείτε με το Google account σας. Αν έχετε δικαίωμα άμεσης κράτησης, οι ώρες που κλείνετε επιβεβαιώνονται αμέσως και σας έρχεται πρόσκληση στο Google Calendar. Δεν χρειάζεται σύνδεση για ένα απλό αίτημα κράτησης.',
     button: 'Σύνδεση με Google',
     working: 'Μεταφορά στο Google...',
     signedAs: 'Συνδεδεμένος ως',
@@ -22,8 +22,8 @@ const TEXT = {
   },
   en: {
     title: 'Sign in',
-    subtitle: 'For students with direct booking access, and for administration.',
-    body: 'You do not need to sign in to request a lesson. It is only needed if I have given you direct booking access.',
+    subtitle: 'Your account for the lesson calendar.',
+    body: 'Sign in with your Google account. If you have direct booking access, the times you book are confirmed immediately and you receive a Google Calendar invitation. Signing in is not needed for a simple booking request.',
     button: 'Sign in with Google',
     working: 'Redirecting to Google...',
     signedAs: 'Signed in as',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '../../supabase';
@@ -23,6 +24,7 @@ const TABS = [
   ['requests', 'Αιτήματα'],
   ['schedule', 'Πρόγραμμα'],
   ['add', 'Νέο'],
+  ['users', 'Χρήστες'],
   ['whitelist', 'Whitelist'],
   ['bulk', 'Μαζική ακύρωση'],
   ['stats', 'Στατιστικά'],
@@ -170,18 +172,13 @@ const AddLesson = ({ notify, sync }) => {
 /* ───────── Whitelist ───────── */
 const Whitelist = ({ notify }) => {
   const [list, setList] = useState([]);
-  const [profiles, setProfiles] = useState([]);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
 
   const load = useCallback(async () => {
-    const [w, p] = await Promise.all([
-      supabase.from('whitelist_emails').select('*').order('created_at', { ascending: false }),
-      supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-    ]);
+    const w = await supabase.from('whitelist_emails').select('*').order('created_at', { ascending: false });
     if (w.error) notify(errText(w.error), 'err');
     setList(w.data || []);
-    setProfiles(p.data || []);
   }, [notify]);
 
   useEffect(() => { load(); }, [load]);
@@ -227,21 +224,201 @@ const Whitelist = ({ notify }) => {
         </ul>
       )}
 
-      <h3 className="adm-h">Χρήστες που έχουν συνδεθεί</h3>
-      {!profiles.length ? <p className="adm-muted">Κανείς ακόμα.</p> : (
+      <p className="adm-muted" style={{ marginTop: '1.5rem' }}>Όλοι οι χρήστες και οι ρυθμίσεις τους είναι στην καρτέλα «Χρήστες».</p>
+    </div>
+  );
+};
+
+/* ───────── Χρήστες ───────── */
+const STATUS_EL = { approved: 'Εγκεκριμένο', booked: 'Κλεισμένο', pending: 'Αίτημα', rejected: 'Απορρίφθηκε', cancelled: 'Ακυρώθηκε' };
+const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString('el-GR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+const nameOf = (u) => u.full_name || u.email;
+
+const UserDrawer = ({ user, onClose, notify, reload }) => {
+  const [lessons, setLessons] = useState(null);
+  const [note, setNote] = useState(user.note || '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    let alive = true;
+    const byEmail = `student_email.eq."${user.email}"`;
+    supabase.from('lessons')
+      .select('id, starts_at, ends_at, status, subject, notes')
+      .eq('kind', 'lesson')
+      .or(user.id ? `user_id.eq.${user.id},${byEmail}` : byEmail)
+      .order('starts_at', { ascending: false }).limit(60)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) notify(errText(error), 'err');
+        setLessons(data || []);
+      });
+    return () => { alive = false; };
+  }, [user.id, user.email, notify]);
+
+  const setDirect = async (on) => {
+    setBusy(true);
+    const res = on
+      ? await supabase.from('whitelist_emails').insert({ email: user.email, note: note.trim() || null })
+      : await supabase.from('whitelist_emails').delete().eq('email', user.email);
+    setBusy(false);
+    if (res.error && res.error.code !== '23505') { notify(errText(res.error), 'err'); return; }
+    notify(on ? 'Μπορεί πλέον να κλείνει άμεσα.' : 'Αφαιρέθηκε το δικαίωμα άμεσης κράτησης.');
+    reload();
+  };
+
+  const saveNote = async () => {
+    if (!user.whitelisted || note.trim() === (user.note || '')) return;
+    const { error } = await supabase.from('whitelist_emails').update({ note: note.trim() || null }).eq('email', user.email);
+    if (error) notify(errText(error), 'err'); else { notify('Η σημείωση αποθηκεύτηκε.'); reload(); }
+  };
+
+  const now = Date.now();
+  const upcoming = (lessons || []).filter((l) => new Date(l.starts_at).getTime() > now && ['approved', 'booked', 'pending'].includes(l.status)).reverse();
+  const past = (lessons || []).filter((l) => !upcoming.includes(l));
+  const isAdminUser = user.role === 'admin';
+
+  const lessonRow = (l) => (
+    <li key={l.id} className="adm-item adm-item--slim">
+      <div className="adm-item__main">
+        <span>{fmt(l.starts_at)} - {fmtTime(l.ends_at)}{l.subject ? `, ${l.subject}` : ''}</span>
+      </div>
+      <span className={`adm-badge adm-badge--${l.status}`}>{STATUS_EL[l.status] || l.status}</span>
+    </li>
+  );
+
+  // Portal στο body: το main έχει δικό του stacking context και το πάνελ θα έμενε κάτω από το μενού
+  return createPortal(
+    <div className="adm-drawer-wrap" role="dialog" aria-modal="true" aria-label={`Χρήστης ${nameOf(user)}`}>
+      <button type="button" className="adm-drawer__scrim" onClick={onClose} aria-label="Κλείσιμο" />
+      <aside className="adm-drawer">
+        <header className="adm-drawer__head">
+          <span className="adm-avatar adm-avatar--lg">{nameOf(user).charAt(0).toUpperCase()}</span>
+          <div className="adm-drawer__title">
+            <h3>{nameOf(user)}</h3>
+            {user.full_name && <span className="adm-muted">{user.email}</span>}
+            <div className="adm-badges">
+              {isAdminUser && <span className="adm-badge">Admin</span>}
+              {user.can_book_direct && <span className="adm-badge adm-badge--direct">Άμεση κράτηση</span>}
+              {!user.signed_in && <span className="adm-badge adm-badge--idle">Δεν έχει συνδεθεί ακόμα</span>}
+            </div>
+          </div>
+          <button type="button" className="adm-drawer__close" onClick={onClose} aria-label="Κλείσιμο">×</button>
+        </header>
+
+        <div className="adm-drawer__body">
+          <dl className="adm-facts">
+            <div><dt>Μαθήματα</dt><dd>{user.lessons_total}</dd></div>
+            <div><dt>Ώρες</dt><dd>{Number(user.hours)}</dd></div>
+            <div><dt>Επόμενα</dt><dd>{user.upcoming}</dd></div>
+            <div><dt>Εγγραφή</dt><dd>{fmtDay(user.signed_in ? user.created_at : null)}</dd></div>
+            <div><dt>Τελευταία σύνδεση</dt><dd>{fmtDay(user.last_sign_in_at)}</dd></div>
+            <div><dt>Τελευταίο μάθημα</dt><dd>{fmtDay(user.last_lesson_at)}</dd></div>
+          </dl>
+
+          {!isAdminUser && (
+            <section className="adm-box">
+              <label className="adm-switch">
+                <input type="checkbox" checked={!!user.whitelisted} disabled={busy} onChange={(e) => setDirect(e.target.checked)} />
+                <span className="adm-switch__track" aria-hidden="true" />
+                <span>
+                  <strong>Άμεση κράτηση</strong>
+                  <small>Κλείνει μόνος του, τουλάχιστον 48 ώρες νωρίτερα, με αυτόματη πρόσκληση στο Google Calendar.</small>
+                </span>
+              </label>
+              {user.whitelisted && (
+                <label className="adm-note">Σημείωση
+                  <input value={note} onChange={(e) => setNote(e.target.value)} onBlur={saveNote} placeholder="π.χ. ποιος είναι, τι μάθημα κάνει" />
+                </label>
+              )}
+              {!user.signed_in && <p className="adm-muted">Η άμεση κράτηση θα ισχύσει μόλις συνδεθεί με αυτό το Google account.</p>}
+            </section>
+          )}
+
+          <h4 className="adm-h2">Επόμενα</h4>
+          {!lessons ? <p className="adm-muted">Φόρτωση...</p> : !upcoming.length ? <p className="adm-muted">Κανένα προγραμματισμένο μάθημα.</p> : <ul className="adm-list adm-list--compact">{upcoming.map(lessonRow)}</ul>}
+
+          <h4 className="adm-h2">Ιστορικό</h4>
+          {!lessons ? null : !past.length ? <p className="adm-muted">Κανένα ακόμα.</p> : <ul className="adm-list adm-list--compact">{past.map(lessonRow)}</ul>}
+        </div>
+
+        <footer className="adm-drawer__foot">
+          <a className="btn-outline" href={`mailto:${user.email}`}>Στείλε email</a>
+        </footer>
+      </aside>
+    </div>,
+    document.body
+  );
+};
+
+const FILTERS = [['all', 'Όλοι'], ['direct', 'Άμεση κράτηση'], ['never', 'Δεν έχουν συνδεθεί']];
+
+const Users = ({ notify }) => {
+  const [rows, setRows] = useState(null);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [openEmail, setOpenEmail] = useState(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_users');
+    if (error) notify(errText(error), 'err');
+    setRows(data || []);
+  }, [notify]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (!rows) return <p className="adm-muted">Φόρτωση...</p>;
+
+  const needle = q.trim().toLowerCase();
+  const shown = rows
+    .filter((u) => (filter === 'direct' ? u.can_book_direct : filter === 'never' ? !u.signed_in : true))
+    .filter((u) => !needle || `${u.full_name || ''} ${u.email}`.toLowerCase().includes(needle))
+    .sort((a, b) => (b.last_lesson_at || b.created_at || '').localeCompare(a.last_lesson_at || a.created_at || ''));
+  const current = rows.find((u) => u.email === openEmail);
+
+  return (
+    <div>
+      <div className="adm-toolbar">
+        <input type="search" className="adm-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Αναζήτηση με όνομα ή email" aria-label="Αναζήτηση χρήστη" />
+        <div className="adm-chips" role="group" aria-label="Φίλτρο">
+          {FILTERS.map(([key, label]) => (
+            <button key={key} type="button" className={filter === key ? 'is-active' : ''} onClick={() => setFilter(key)}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <p className="adm-muted adm-count">{shown.length} {shown.length === 1 ? 'χρήστης' : 'χρήστες'}</p>
+
+      {!shown.length ? <p className="adm-muted">Κανένας χρήστης δεν ταιριάζει.</p> : (
         <ul className="adm-list">
-          {profiles.map((p) => (
-            <li key={p.id} className="adm-item">
-              <div className="adm-item__main">
-                <strong>{p.full_name || p.email}</strong>
-                {p.role === 'admin' && <span className="adm-badge">Admin</span>}
-                {p.can_book_direct && <span className="adm-badge adm-badge--direct">Άμεση κράτηση</span>}
-                <div className="adm-muted">{p.email}</div>
-              </div>
+          {shown.map((u) => (
+            <li key={u.email}>
+              <button type="button" className="adm-user" onClick={() => setOpenEmail(u.email)}>
+                <span className="adm-avatar">{nameOf(u).charAt(0).toUpperCase()}</span>
+                <span className="adm-user__main">
+                  <strong>{nameOf(u)}</strong>
+                  {u.full_name && <span className="adm-muted">{u.email}</span>}
+                </span>
+                <span className="adm-badges">
+                  {u.role === 'admin' && <span className="adm-badge">Admin</span>}
+                  {u.can_book_direct && <span className="adm-badge adm-badge--direct">Άμεση κράτηση</span>}
+                  {!u.signed_in && <span className="adm-badge adm-badge--idle">Δεν έχει συνδεθεί</span>}
+                </span>
+                <span className="adm-user__meta">
+                  {u.lessons_total > 0 ? `${u.lessons_total} μαθ.` : 'Χωρίς μαθήματα'}
+                  {u.upcoming > 0 && <em>{u.upcoming} επόμενα</em>}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
       )}
+
+      {current && <UserDrawer key={current.email} user={current} onClose={() => setOpenEmail(null)} notify={notify} reload={load} />}
     </div>
   );
 };
@@ -403,7 +580,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: Schedule, add: AddLesson, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: Schedule, add: AddLesson, users: Users, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
 
   return (
     <div>

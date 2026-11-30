@@ -46,6 +46,21 @@ export const AuthProvider = ({ children }) => {
     else setState(ANON);
   }, [init]);
 
+  // Αν ο admin αλλάξει δικαιώματα όσο ο μαθητής έχει ανοιχτή τη σελίδα, τα παίρνει μόλις ξαναγυρίσει στην καρτέλα
+  const refresh = useCallback(async () => {
+    const supabase = clientRef.current;
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    await loadSession(supabase, data.session);
+  }, [loadSession]);
+
+  useEffect(() => {
+    if (!state.user) return undefined;
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [state.user, refresh]);
+
   const signIn = useCallback(async () => {
     const supabase = await init();
     await supabase.auth.signInWithOAuth({
