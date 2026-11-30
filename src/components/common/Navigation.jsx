@@ -108,10 +108,6 @@ const Navigation = () => {
 
                 <LanguageSelector />
                 <AccountMenu />
-
-                <Link to={ROUTES.CONTACT} className="btn-primary nav__cta">
-                  {label('contact')}
-                </Link>
               </div>
             )}
 
