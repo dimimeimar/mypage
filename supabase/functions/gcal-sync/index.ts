@@ -20,12 +20,13 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-async function gas(action: string, payload: Record<string, unknown> = {}) {
+async function gasOnce(action: string, payload: Record<string, unknown>) {
   const r = await fetch(GAS_URL, {
     method: 'POST',
     redirect: 'follow',
     headers: { 'Content-Type': 'text/plain' },
     body: JSON.stringify({ action, token: GAS_TOKEN, payload }),
+    signal: AbortSignal.timeout(25000),
   });
   const text = await r.text();
   try {
@@ -34,6 +35,22 @@ async function gas(action: string, payload: Record<string, unknown> = {}) {
     throw new Error(`Apps Script returned non-JSON: ${text.slice(0, 160)}`);
   }
 }
+
+// Ξαναδοκιμάζει μέχρι 3 φορές (Apps Script πότε πότε γυρνάει σελίδα σφάλματος ή timeout)
+async function gas(action: string, payload: Record<string, unknown> = {}) {
+  let last: unknown;
+  for (let i = 0; i < 3; i++) {
+    try {
+      return await gasOnce(action, payload);
+    } catch (e) {
+      last = e;
+      await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+const norm = (t: unknown) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
 async function authorized(req: Request): Promise<boolean> {
   if (SYNC_SECRET && req.headers.get('x-sync-secret') === SYNC_SECRET) return true;
@@ -53,24 +70,58 @@ const gmailOnly = (e: string | null) => (e && /@(gmail|googlemail)\.com$/i.test(
 const same = (a: string | null, b: string) => !!a && new Date(a).getTime() === new Date(b).getTime();
 
 async function run(): Promise<Response> {
-  const stats = { created: 0, updated: 0, deleted: 0, pulled: 0, errors: [] as string[] };
+  const stats = { created: 0, adopted: 0, updated: 0, deleted: 0, pulled: 0, errors: [] as string[] };
 
   try {
+    // Τα Google events της περιοχής, μία φορά: χρησιμεύουν για να μη φτιάξουμε διπλό event
+    // όταν έχεις ήδη περάσει το μάθημα με το χέρι στο ημερολόγιο.
+    let existing: any[] = [];
+    try {
+      const pre = await gas('getEvents', {
+        timeMin: new Date(Date.now() - 2 * 24 * 3600e3).toISOString(),
+        timeMax: new Date(Date.now() + 270 * 24 * 3600e3).toISOString(),
+      });
+      if (pre.success) existing = pre.events as any[];
+    } catch (e) { stats.errors.push(`pre-getEvents: ${e}`); }
+
     // ── PUSH: create ──
     const { data: toCreate } = await db.from('lessons').select('*')
-      .eq('status', 'approved').is('gcal_event_id', null);
+      .eq('status', 'approved').is('gcal_event_id', null).order('starts_at');
+    const { data: ownNow } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null);
+    const taken = new Set((ownNow ?? []).map((r: any) => r.gcal_event_id));
     for (const l of toCreate ?? []) {
-      const r = await gas('createEvent', {
-        title: eventTitle(l), startTime: l.starts_at, endTime: l.ends_at, notes: eventNotes(l),
-        guestEmail: gmailOnly(l.student_email),
-      });
-      if (r.success) {
-        await db.from('lessons').update({
-          gcal_event_id: r.googleEventId, gcal_synced_at: new Date().toISOString(),
-          gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
-        }).eq('id', l.id);
-        stats.created++;
-      } else stats.errors.push(`create ${l.id}: ${r.error}`);
+      try {
+        // υπάρχει ήδη event με ίδια ώρα και το όνομα του μαθητή; τότε το υιοθετούμε, δεν φτιάχνουμε δεύτερο
+        const first = norm(l.student_name).split(/\s+/)[0];
+        const twin = existing.find((e: any) => !e.isAllDay && !taken.has(e.googleEventId)
+          && same(e.start, l.starts_at) && same(e.end, l.ends_at)
+          && first && norm(e.title).includes(first));
+        if (twin) {
+          taken.add(twin.googleEventId);
+          await db.from('lessons').update({
+            gcal_event_id: twin.googleEventId, gcal_synced_at: new Date().toISOString(),
+            gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
+          }).eq('id', l.id);
+          await db.from('external_busy').delete().eq('google_event_id', twin.googleEventId);
+          stats.adopted++;
+          continue;
+        }
+        const r = await gas('createEvent', {
+          title: eventTitle(l), startTime: l.starts_at, endTime: l.ends_at, notes: eventNotes(l),
+          guestEmail: gmailOnly(l.student_email),
+        });
+        if (r.success) {
+          await db.from('lessons').update({
+            gcal_event_id: r.googleEventId, gcal_synced_at: new Date().toISOString(),
+            gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
+          }).eq('id', l.id);
+          taken.add(r.googleEventId);
+          stats.created++;
+        } else stats.errors.push(`create ${l.id}: ${r.error}`);
+      } catch (e) {
+        // ένα προβληματικό μάθημα δεν μπλοκάρει τα υπόλοιπα
+        stats.errors.push(`create ${l.id}: ${e}`);
+      }
     }
 
     // ── PUSH: update (time or text changed) ──
@@ -78,27 +129,31 @@ async function run(): Promise<Response> {
       .eq('status', 'approved').not('gcal_event_id', 'is', null);
     for (const l of synced ?? []) {
       if (same(l.gcal_synced_start, l.starts_at) && same(l.gcal_synced_end, l.ends_at)) continue;
-      const r = await gas('updateEvent', {
-        googleEventId: l.gcal_event_id, title: eventTitle(l), notes: eventNotes(l),
-        startTime: l.starts_at, endTime: l.ends_at,
-      });
-      if (r.success) {
-        await db.from('lessons').update({
-          gcal_synced_at: new Date().toISOString(), gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
-        }).eq('id', l.id);
-        stats.updated++;
-      } else stats.errors.push(`update ${l.id}: ${r.error}`);
+      try {
+        const r = await gas('updateEvent', {
+          googleEventId: l.gcal_event_id, title: eventTitle(l), notes: eventNotes(l),
+          startTime: l.starts_at, endTime: l.ends_at,
+        });
+        if (r.success) {
+          await db.from('lessons').update({
+            gcal_synced_at: new Date().toISOString(), gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
+          }).eq('id', l.id);
+          stats.updated++;
+        } else stats.errors.push(`update ${l.id}: ${r.error}`);
+      } catch (e) { stats.errors.push(`update ${l.id}: ${e}`); }
     }
 
     // ── PUSH: delete (cancelled / rejected after being in Google) ──
     const { data: toDelete } = await db.from('lessons').select('id, gcal_event_id')
       .in('status', ['cancelled', 'rejected']).not('gcal_event_id', 'is', null);
     for (const l of toDelete ?? []) {
-      const r = await gas('deleteEvent', { googleEventId: l.gcal_event_id });
-      if (r.success || r.error === 'Event not found') {
-        await db.from('lessons').update({ gcal_event_id: null }).eq('id', l.id);
-        stats.deleted++;
-      } else stats.errors.push(`delete ${l.id}: ${r.error}`);
+      try {
+        const r = await gas('deleteEvent', { googleEventId: l.gcal_event_id });
+        if (r.success || r.error === 'Event not found') {
+          await db.from('lessons').update({ gcal_event_id: null }).eq('id', l.id);
+          stats.deleted++;
+        } else stats.errors.push(`delete ${l.id}: ${r.error}`);
+      } catch (e) { stats.errors.push(`delete ${l.id}: ${e}`); }
     }
 
     // ── PULL: my Google events -> external_busy ──
@@ -163,7 +218,7 @@ Deno.serve(async (req) => {
 
   // ένα sync τη φορά: ο δεύτερος καλών παραλείπεται και το πιάνει το cron σε λίγα λεπτά
   const { data: got } = await db.rpc('try_sync_lock', { seconds: 120 });
-  if (!got) return reply({ ok: true, skipped: 'another sync is running' });
+  if (!got) return reply({ ok: true, skipped: 'another sync is running', retry: true });
   try {
     return await run();
   } finally {

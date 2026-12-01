@@ -701,10 +701,17 @@ const AdminPage = () => {
     notify.t = window.setTimeout(() => setToast(null), 6000);
   }, []);
 
-  // Στέλνει τις αλλαγές στο Google Calendar. Αν αποτύχει, το ξαναδοκιμάζει το αυτόματο sync κάθε 5 λεπτά.
+  // Στέλνει τις αλλαγές στο Google Calendar. Αν άλλο sync τρέχει ή κάτι αποτύχει, ξαναδοκιμάζει μόνο του
+  // (και ούτως ή άλλως το αυτόματο sync τρέχει κάθε 5 λεπτά).
   const sync = useCallback(async () => {
-    const { error } = await supabase.functions.invoke('gcal-sync');
-    if (error) notify('Αποθηκεύτηκε. Ο συγχρονισμός με το Google Calendar θα γίνει σε λίγα λεπτά.', 'warn');
+    for (let i = 0; i < 4; i++) {
+      const { data, error } = await supabase.functions.invoke('gcal-sync');
+      const pending = error || data?.retry || (data?.errors?.length ?? 0) > 0;
+      if (!pending) return;
+      if (i === 3) break;
+      await new Promise((r) => setTimeout(r, 15000));
+    }
+    notify('Αποθηκεύτηκε. Ο συγχρονισμός με το Google Calendar θα ολοκληρωθεί σε λίγα λεπτά.', 'warn');
   }, [notify]);
 
   const header = <PageHero compact title="Διαχείριση" />;
