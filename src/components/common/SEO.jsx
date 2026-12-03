@@ -19,7 +19,7 @@ const SEO = ({ page }) => {
   const ogImage = `${SITE_URL}/images/dimitris-profile.png`;
 
   return (
-    <Helmet>
+    <Helmet htmlAttributes={{ lang: language === 'el' ? 'el' : 'en' }}>
       <title>{d.title}</title>
       <meta name="description" content={d.description} />
       <link rel="canonical" href={canonical} />
