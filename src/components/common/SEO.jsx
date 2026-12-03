@@ -10,7 +10,12 @@ const SEO = ({ page }) => {
   const { language } = useTranslation();
   const entry = seoData[page] || seoData.home;
   const d = entry[language] || entry.el;
-  const canonical = `${SITE_URL}${entry.path}`;
+  const base = `${SITE_URL}${entry.path}`;
+  const greekUrl = `${base}${entry.path.includes('?') ? '&' : '?'}lang=el`;
+  // Το canonical ακολουθεί το URL που ζητήθηκε: η ελληνική έκδοση (?lang=el) δείχνει στον εαυτό της,
+  // αλλιώς το Google την θεωρεί αντίγραφο της αγγλικής και δεν την ευρετηριάζει.
+  const isGreekUrl = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lang') === 'el';
+  const canonical = isGreekUrl ? greekUrl : base;
   const ogImage = `${SITE_URL}/images/dimitris-profile.png`;
 
   return (
@@ -29,9 +34,9 @@ const SEO = ({ page }) => {
       <meta name="twitter:title" content={d.title} />
       <meta name="twitter:description" content={d.description} />
 
-      <link rel="alternate" hrefLang="en" href={canonical} />
-      <link rel="alternate" hrefLang="el" href={`${canonical}${entry.path.includes('?') ? '&' : '?'}lang=el`} />
-      <link rel="alternate" hrefLang="x-default" href={canonical} />
+      <link rel="alternate" hrefLang="en" href={base} />
+      <link rel="alternate" hrefLang="el" href={greekUrl} />
+      <link rel="alternate" hrefLang="x-default" href={base} />
     </Helmet>
   );
 };

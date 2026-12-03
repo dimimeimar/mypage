@@ -16,6 +16,16 @@ export const LanguageProvider = ({ children }) => {
 
   useEffect(() => {
     const detectLanguage = async () => {
+      // 0. Ρητή γλώσσα στο URL (?lang=el / ?lang=en): ισχύει πάντα, ώστε οι σελίδες που δηλώνονται
+      //    στο sitemap και στα hreflang να δείχνουν πραγματικά την αντίστοιχη γλώσσα (και στο Google).
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
+      if (urlLang === 'el' || urlLang === 'en') {
+        setLanguage(urlLang);
+        try { localStorage.setItem('preferred-language', urlLang); } catch { /* ignore */ }
+        setIsLoading(false);
+        return;
+      }
+
       // 1. Check localStorage first (user's previous choice)
       const saved = localStorage.getItem('preferred-language');
       if (saved) {
