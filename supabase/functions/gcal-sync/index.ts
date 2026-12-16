@@ -70,23 +70,69 @@ const gmailOnly = (e: string | null) => (e && /@(gmail|googlemail)\.com$/i.test(
 const same = (a: string | null, b: string) => !!a && new Date(a).getTime() === new Date(b).getTime();
 
 async function run(): Promise<Response> {
-  const stats = { created: 0, adopted: 0, updated: 0, deleted: 0, pulled: 0, errors: [] as string[] };
+  const stats = { created: 0, adopted: 0, updated: 0, moved: 0, cancelledFromGoogle: 0, deleted: 0, pulled: 0, errors: [] as string[] };
 
   try {
-    // Τα Google events της περιοχής, μία φορά: χρησιμεύουν για να μη φτιάξουμε διπλό event
-    // όταν έχεις ήδη περάσει το μάθημα με το χέρι στο ημερολόγιο.
-    let existing: any[] = [];
-    try {
-      const pre = await gas('getEvents', {
-        timeMin: new Date(Date.now() - 2 * 24 * 3600e3).toISOString(),
-        timeMax: new Date(Date.now() + 270 * 24 * 3600e3).toISOString(),
-      });
-      if (pre.success) existing = pre.events as any[];
-    } catch (e) { stats.errors.push(`pre-getEvents: ${e}`); }
+    // Τα Google events της περιοχής, μία φορά. Χρησιμεύουν για: (α) αλλαγές που έκανες στο Google,
+    // (β) υιοθέτηση events που πέρασες με το χέρι, (γ) το PULL στο τέλος.
+    const from = new Date(Date.now() - 15 * 24 * 3600e3); // 15 μέρες πίσω, για να φαίνεται το πρόσφατο παρελθόν
+    const to = new Date(Date.now() + 270 * 24 * 3600e3);
+    const res = await gas('getEvents', { timeMin: from.toISOString(), timeMax: to.toISOString() });
+    if (!res.success || !Array.isArray(res.events)) throw new Error(`getEvents: ${res.error}`);
+    const existing: any[] = res.events;
+    const byId = new Map<string, any>();
+    for (const e of existing) if (!byId.has(e.googleEventId)) byId.set(e.googleEventId, e);
+
+    // ── PULL αλλαγών από το Google για τα δικά μας μαθήματα ──
+    // Αν μετακίνησες ή έσβησες στο Google ένα μάθημα του site, το site ακολουθεί.
+    // Αν άλλαξε και στο site από τον τελευταίο συγχρονισμό, κερδίζει το site (το PUSH παρακάτω το ξαναστέλνει).
+    const { data: mine } = await db.from('lessons').select('*')
+      .eq('status', 'approved').eq('purge', false).not('gcal_event_id', 'is', null)
+      .gte('starts_at', from.toISOString()).lte('starts_at', to.toISOString());
+    const gone: any[] = [];
+    for (const l of mine ?? []) {
+      const g = byId.get(l.gcal_event_id);
+      const siteUnchanged = same(l.gcal_synced_start, l.starts_at) && same(l.gcal_synced_end, l.ends_at);
+      if (!g) { if (siteUnchanged) gone.push(l); continue; }
+      if (g.isAllDay || !siteUnchanged) continue;
+      if (same(g.start, l.gcal_synced_start) && same(g.end, l.gcal_synced_end)) continue;
+      const { error } = await db.from('lessons').update({
+        starts_at: g.start, ends_at: g.end,
+        gcal_synced_start: g.start, gcal_synced_end: g.end, gcal_synced_at: new Date().toISOString(),
+      }).eq('id', l.id);
+      if (error) stats.errors.push(`google-move ${l.id}: ${error.code === '23P01' ? 'συγκρούεται με άλλο μάθημα' : error.message}`);
+      else stats.moved++;
+    }
+    // Δικλείδα: αν «εξαφανίστηκαν» ξαφνικά πολλά, κάτι πήγε στραβά στην ανάγνωση και δεν ακυρώνουμε τίποτα.
+    if (gone.length > 3) {
+      stats.errors.push(`safety: ${gone.length} μαθήματα λείπουν από το Google, δεν ακυρώθηκαν αυτόματα`);
+    } else {
+      for (const l of gone) {
+        const { error } = await db.from('lessons').update({
+          status: 'cancelled', gcal_event_id: null,
+          notes: [l.notes, 'Ακυρώθηκε από το Google Calendar'].filter(Boolean).join('\n'),
+        }).eq('id', l.id);
+        if (error) stats.errors.push(`google-delete ${l.id}: ${error.message}`);
+        else stats.cancelledFromGoogle++;
+      }
+    }
+
+    // ── Οριστική διαγραφή (purge) από το admin ──
+    const { data: toPurge } = await db.from('lessons').select('id, gcal_event_id').eq('purge', true);
+    for (const l of toPurge ?? []) {
+      try {
+        if (l.gcal_event_id) {
+          const r = await gas('deleteEvent', { googleEventId: l.gcal_event_id });
+          if (!r.success && r.error !== 'Event not found') { stats.errors.push(`purge ${l.id}: ${r.error}`); continue; }
+        }
+        await db.from('lessons').delete().eq('id', l.id);
+        stats.deleted++;
+      } catch (e) { stats.errors.push(`purge ${l.id}: ${e}`); }
+    }
 
     // ── PUSH: create ──
     const { data: toCreate } = await db.from('lessons').select('*')
-      .eq('status', 'approved').is('gcal_event_id', null).order('starts_at');
+      .eq('status', 'approved').eq('purge', false).is('gcal_event_id', null).order('starts_at');
     const { data: ownNow } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null);
     const taken = new Set((ownNow ?? []).map((r: any) => r.gcal_event_id));
     for (const l of toCreate ?? []) {
@@ -157,11 +203,6 @@ async function run(): Promise<Response> {
     }
 
     // ── PULL: my Google events -> external_busy ──
-    const from = new Date(Date.now() - 15 * 24 * 3600e3); // 15 μέρες πίσω, για να φαίνεται το πρόσφατο παρελθόν
-    const to = new Date(Date.now() + 270 * 24 * 3600e3);
-    const res = await gas('getEvents', { timeMin: from.toISOString(), timeMax: to.toISOString() });
-    if (!res.success) throw new Error(`getEvents: ${res.error}`);
-
     const { data: own } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null);
     const ownIds = new Set((own ?? []).map((r: any) => r.gcal_event_id));
     const runStamp = new Date().toISOString();
@@ -176,7 +217,7 @@ async function run(): Promise<Response> {
 
     // recurring events repeat the same id, so de-duplicate on id + start
     const extMap = new Map<string, any>();
-    for (const e of res.events as any[]) {
+    for (const e of existing) {
       if (e.isAllDay || ownIds.has(e.googleEventId)) continue;
       const key = `${String(e.title ?? '').trim()}|${new Date(e.start).getTime()}|${new Date(e.end).getTime()}`;
       if (lessonKeys.has(key)) { dupes.push(e.googleEventId); continue; }

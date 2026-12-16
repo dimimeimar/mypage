@@ -15,12 +15,11 @@ import {
     AlertCircle,
     Users,
     User,
-    ChevronLeft,
-    ChevronRight,
     Plus,
     RefreshCw
 } from 'lucide-react';
 import BookingModal from '../common/BookingModal';
+import CalToolbar from '../common/CalToolbar';
 import { Link } from 'react-router-dom';
 import { fetchBusy, createBookingRequest, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
 import RecentBookingBar from '../common/RecentBookingBar';
@@ -61,25 +60,6 @@ const writeCache = (events) => {
 // Πόσο περιμένουμε πριν από κάθε νέα προσπάθεια. Μετά την τελευταία τιμή συνεχίζει ανά 15s, χωρίς όριο.
 const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000];
 const RESYNC_AFTER = 3 * 60 * 1000; // όταν ο χρήστης επιστρέψει στην καρτέλα μετά από 3'
-
-/* ── Toolbar ημερολογίου (αντικαθιστά το προεπιλεγμένο του react-big-calendar) ── */
-const CalToolbar = ({ label, onNavigate, onView, view, views, localizer: { messages } }) => (
-    <div className="cal-toolbar">
-        <div className="cal-toolbar__nav">
-            <button type="button" onClick={() => onNavigate('PREV')} aria-label={messages.previous}><ChevronLeft size={18} /></button>
-            <button type="button" className="cal-toolbar__today" onClick={() => onNavigate('TODAY')}>{messages.today}</button>
-            <button type="button" onClick={() => onNavigate('NEXT')} aria-label={messages.next}><ChevronRight size={18} /></button>
-        </div>
-        <div className="cal-toolbar__label">{label}</div>
-        <div className="cal-toolbar__views" role="tablist">
-            {views.map((v) => (
-                <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'is-active' : ''} onClick={() => onView(v)}>
-                    {messages[v]}
-                </button>
-            ))}
-        </div>
-    </div>
-);
 
 const CalendarPage = () => {
     const { language } = useTranslation();

@@ -138,3 +138,91 @@
 .adm-ask__answer p { margin: 0 0 0.4rem; }
 .adm-ask__del { padding: 0; background: none; border: 0; color: #b3261e; font: 600 0.8rem var(--font-body); cursor: pointer; }
 .adm-cards + .adm-toolbar { margin-top: 1.5rem; }
+
+/* ───────── Μηνύματα: σταθερά κάτω, ώστε να φαίνονται όσο δουλεύεις στο ημερολόγιο ───────── */
+.adm-toast {
+  position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 1200;
+  display: flex; align-items: center; gap: 1rem; width: max-content; max-width: min(42rem, calc(100vw - 2rem));
+  margin: 0; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.35);
+}
+.adm-toast__action {
+  flex-shrink: 0; padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid currentColor;
+  background: transparent; color: inherit; font: 700 0.85rem var(--font-body); cursor: pointer;
+}
+.adm-tabs__count {
+  display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px;
+  background: #d4a853; color: #1a1a1a; font-size: 0.72rem; line-height: 1.3rem; text-align: center;
+}
+.adm-card--ahead { border-style: dashed; }
+
+/* ───────── Πρόγραμμα (ημερολόγιο διαχείρισης) ───────── */
+.adm-cal .cal-card__head { gap: 0.6rem 1rem; }
+.adm-cal__legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8rem; }
+.adm-cal__legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.adm-cal__status { display: flex; gap: 0.75rem; margin-left: auto; font-size: 0.8rem; font-weight: 600; }
+.adm-cal .cal-card__book:disabled { opacity: 0.6; cursor: wait; }
+.adm-dot { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; box-shadow: 0 0 0 1.5px #fff; }
+.adm-dot--approved { background: #2d7a7a; }
+.adm-dot--pending { background: #d4a853; }
+.adm-dot--block { background: #4a4a4a; }
+.adm-dot--google { background: #b8bec4; }
+
+.adm-cal .rbc-event.adm-evbox { border: 0; border-radius: 6px; color: #fff; padding: 2px 6px; font-size: 0.78rem; }
+.adm-evbox--approved { background: #2d7a7a; }
+.adm-evbox--booked { background: #b8892f; }
+.adm-evbox--pending { background: repeating-linear-gradient(135deg, #d4a853 0 6px, #c99a43 6px 12px); color: #1a1a1a !important; }
+.adm-evbox--block { background: repeating-linear-gradient(135deg, #4a4a4a 0 6px, #3c3c3c 6px 12px); }
+.adm-evbox--google { background: #e3e7ea; color: #333 !important; box-shadow: inset 3px 0 0 #8a939b; }
+.adm-evbox.is-unsynced { box-shadow: inset 0 0 0 2px #d4a853; }
+.adm-evbox.is-past { opacity: 0.55; }
+.adm-cal .rbc-event.rbc-selected.adm-evbox { filter: brightness(0.9); }
+.adm-ev { display: flex; flex-direction: column; line-height: 1.2; overflow: hidden; }
+.adm-ev__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.adm-ev__note { font-size: 0.7rem; opacity: 0.85; }
+.adm-cal .rbc-addons-dnd .rbc-addons-dnd-resizable { height: 100%; }
+.adm-cal .rbc-addons-dnd-drag-preview { opacity: 0.7; }
+
+/* ───────── Παράθυρο μαθήματος ───────── */
+.adm-modal-wrap { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.adm-modal {
+  position: relative; width: min(34rem, 100%); max-height: calc(100svh - 2rem); overflow: auto;
+  background: var(--surface-solid, var(--color-surface)); border: 1px solid var(--color-border); border-radius: 12px;
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column;
+}
+.adm-modal__head { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--color-border); }
+.adm-modal__head h3 { margin: 0; font: 700 1.1rem var(--font-body); color: var(--color-text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-modal__head .adm-badge { align-self: center; }
+.adm-modal__body { padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.adm-modal__body p { margin: 0; }
+.adm-modal__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--color-border); }
+.adm-modal__spacer { flex: 1; }
+.adm-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); min-width: 0; }
+.adm-field input, .adm-field select, .adm-field textarea {
+  padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--field-bg); color: var(--field-fg); font: 400 0.95rem var(--font-body); width: 100%; box-sizing: border-box;
+}
+.adm-field textarea { resize: vertical; }
+.adm-field--inline { flex-direction: row; align-items: center; gap: 0.75rem; }
+.adm-field--inline select { width: auto; }
+.adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.adm-row--3 { grid-template-columns: 1.3fr 1fr 1fr; }
+.adm-hint { font-size: 0.8rem; margin-top: -0.4rem !important; }
+.adm-seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
+.adm-seg button { padding: 0.4rem 0.9rem; border: 0; background: transparent; color: var(--color-text-muted); font: 600 0.82rem var(--font-body); cursor: pointer; }
+.adm-seg button.is-active { background: var(--color-teal); color: var(--color-on-accent, #fff); }
+.adm-link { background: none; border: 0; padding: 0.4rem 0.2rem; color: var(--color-teal); font: 600 0.85rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.adm-link--danger { color: #b3261e; }
+.adm-link:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 560px) {
+  .adm-row, .adm-row--3 { grid-template-columns: 1fr; }
+  .adm-modal-wrap { align-items: flex-end; padding: 0; }
+  .adm-modal { width: 100%; border-radius: 14px 14px 0 0; max-height: 92svh; }
+}
+@media (max-width: 767px) {
+  .adm-cal__legend { display: none; }
+  .adm-cal .cal-card__head { flex-wrap: wrap; }
+  .adm-cal__status { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+  .adm-cal__status:empty { display: none; }
+  .adm-cal .cal-card__book { flex: 1; justify-content: center; }
+  .adm-cal .cal-card__body { padding: 0.6rem; }
+}

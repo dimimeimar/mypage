@@ -6,6 +6,8 @@ import { supabase } from '../../supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ROUTES } from '../../constants/routes';
 import PageHero from '../common/PageHero';
+import AdminCalendar from '../admin/AdminCalendar';
+import { fmt, fmtTime, errText } from '../admin/adminUtils';
 import '../../styles/admin.css';
 
 /* Σελίδα διαχείρισης (μόνο για τον admin). Η πραγματική προστασία είναι οι κανόνες της βάσης (RLS):
@@ -14,16 +16,10 @@ import '../../styles/admin.css';
 const DAYS = ['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ'];
 const MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαϊ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
 
-const fmt = (iso) =>
-  new Date(iso).toLocaleString('el-GR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const fmtTime = (iso) => new Date(iso).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
-const OVERLAP_MSG = 'Η ώρα συγκρούεται με άλλο κλεισμένο μάθημα.';
-const errText = (error) => (error?.code === '23P01' ? OVERLAP_MSG : error?.message || 'Άγνωστο σφάλμα');
 
 const TABS = [
-  ['requests', 'Αιτήματα'],
   ['schedule', 'Πρόγραμμα'],
-  ['add', 'Νέο'],
+  ['requests', 'Αιτήματα'],
   ['users', 'Χρήστες'],
   ['assistant', 'Γραμματεία'],
   ['whitelist', 'Whitelist'],
@@ -32,7 +28,7 @@ const TABS = [
 ];
 
 /* ───────── Αιτήματα και άμεσες κρατήσεις που περιμένουν αποδοχή ───────── */
-const Requests = ({ notify, sync }) => {
+const Requests = ({ notify, sync, onCountsChange }) => {
   const [rows, setRows] = useState(null);
 
   const load = useCallback(async () => {
@@ -51,6 +47,7 @@ const Requests = ({ notify, sync }) => {
     if (error) { notify(errText(error), 'err'); return; }
     notify(status === 'approved' ? 'Εγκρίθηκε. Στέλνεται στο Google Calendar.' : 'Απορρίφθηκε.');
     await load();
+    onCountsChange?.();
     if (status === 'approved') sync();
   };
 
@@ -77,96 +74,6 @@ const Requests = ({ notify, sync }) => {
         </li>
       ))}
     </ul>
-  );
-};
-
-/* ───────── Πρόγραμμα (εγκεκριμένα) ───────── */
-const Schedule = ({ notify, sync }) => {
-  const [rows, setRows] = useState(null);
-
-  const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('lessons').select('*').eq('status', 'approved')
-      .gte('ends_at', new Date().toISOString()).order('starts_at').limit(300);
-    if (error) notify(errText(error), 'err');
-    setRows(data || []);
-  }, [notify]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const cancel = async (row) => {
-    if (!window.confirm(`Ακύρωση: ${row.student_name}, ${fmt(row.starts_at)};`)) return;
-    const { error } = await supabase.from('lessons').update({ status: 'cancelled' }).eq('id', row.id);
-    if (error) { notify(errText(error), 'err'); return; }
-    notify('Ακυρώθηκε. Σβήνεται και από το Google Calendar.');
-    await load();
-    sync();
-  };
-
-  if (!rows) return <p className="adm-muted">Φόρτωση...</p>;
-  if (!rows.length) return <p className="adm-muted">Δεν υπάρχουν εγκεκριμένα μαθήματα στο μέλλον.</p>;
-
-  return (
-    <ul className="adm-list">
-      {rows.map((r) => (
-        <li key={r.id} className="adm-item">
-          <div className="adm-item__main">
-            <strong>{r.student_name}{r.subject ? ` ${r.subject}` : ''}</strong>
-            {r.kind === 'block' && <span className="adm-badge">Κλείσιμο ώρας</span>}
-            <div>{fmt(r.starts_at)} - {fmtTime(r.ends_at)}</div>
-            {!r.gcal_event_id && <div className="adm-muted">Δεν έχει περάσει ακόμα στο Google Calendar</div>}
-          </div>
-          <div className="adm-item__actions">
-            <button type="button" className="btn-outline" onClick={() => cancel(r)}>Ακύρωση</button>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-};
-
-/* ───────── Νέο μάθημα ή κλείσιμο ώρας από τον admin ───────── */
-const AddLesson = ({ notify, sync }) => {
-  const [f, setF] = useState({ kind: 'lesson', name: '', email: '', subject: '', start: '', minutes: 60 });
-  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const start = new Date(f.start);
-    if (Number.isNaN(start.getTime()) || !f.name.trim()) { notify('Συμπλήρωσε όνομα και ώρα.', 'err'); return; }
-    const end = new Date(start.getTime() + Number(f.minutes) * 60000);
-    const { error } = await supabase.from('lessons').insert({
-      kind: f.kind, status: 'approved', student_name: f.name.trim(),
-      student_email: f.email.trim().toLowerCase() || null, subject: f.subject.trim() || null,
-      starts_at: start.toISOString(), ends_at: end.toISOString(),
-    });
-    if (error) { notify(errText(error), 'err'); return; }
-    notify('Προστέθηκε. Στέλνεται στο Google Calendar.');
-    setF((p) => ({ ...p, name: '', email: '', subject: '' }));
-    sync();
-  };
-
-  return (
-    <form className="adm-form" onSubmit={submit}>
-      <label>Τύπος
-        <select value={f.kind} onChange={set('kind')}>
-          <option value="lesson">Μάθημα</option>
-          <option value="block">Κλείσιμο ώρας (π.χ. ταξίδι, συντήρηση)</option>
-        </select>
-      </label>
-      <label>{f.kind === 'block' ? 'Τίτλος' : 'Όνομα μαθητή'}
-        <input value={f.name} onChange={set('name')} required />
-      </label>
-      {f.kind === 'lesson' && (
-        <>
-          <label>Email (προαιρετικό)<input type="email" value={f.email} onChange={set('email')} /></label>
-          <label>Μάθημα (προαιρετικό)<input value={f.subject} onChange={set('subject')} /></label>
-        </>
-      )}
-      <label>Έναρξη<input type="datetime-local" value={f.start} onChange={set('start')} required /></label>
-      <label>Διάρκεια (λεπτά)<input type="number" min="15" step="15" value={f.minutes} onChange={set('minutes')} /></label>
-      <button type="submit" className="btn-primary">Προσθήκη</button>
-    </form>
   );
 };
 
@@ -658,23 +565,31 @@ const Stats = ({ notify }) => {
   if (!s) return <p className="adm-muted">Φόρτωση...</p>;
 
   const monthLabel = (i) => `${MONTHS[Number(i.k.slice(5)) - 1]} ${i.k.slice(2, 4)}`;
-  const last = s.monthly.slice(-24);
+  // Μόνο ό,τι έχει ήδη γίνει: μήνες μέχρι τον τρέχοντα (το 013_admin_calendar.sql κόβει και τα μελλοντικά του τρέχοντος μήνα)
+  const nowD = new Date();
+  const thisMonth = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+  const monthly = s.monthly.filter((m) => m.k <= thisMonth);
+  const last = monthly.slice(-24);
   const byYear = {};
-  s.monthly.forEach((m) => {
+  monthly.forEach((m) => {
     const y = m.k.slice(0, 4);
     byYear[y] = byYear[y] || { lessons: 0, hours: 0 };
     byYear[y].lessons += Number(m.lessons);
     byYear[y].hours += Number(m.hours);
   });
+  const sum = (key) => monthly.reduce((t, m) => t + Number(m[key]), 0);
 
   return (
     <div>
       <div className="adm-cards">
-        <div className="adm-card"><b>{s.totals.lessons}</b><span>μαθήματα συνολικά</span></div>
-        <div className="adm-card"><b>{s.totals.hours}</b><span>ώρες συνολικά</span></div>
+        <div className="adm-card"><b>{s.upcoming ? s.totals.lessons : sum('lessons')}</b><span>μαθήματα που έγιναν</span></div>
+        <div className="adm-card"><b>{Math.round(s.upcoming ? s.totals.hours : sum('hours'))}</b><span>ώρες συνολικά</span></div>
         {Object.entries(byYear).map(([y, v]) => (
-          <div key={y} className="adm-card"><b>{Math.round(v.hours)}</b><span>ώρες το {y}</span></div>
+          <div key={y} className="adm-card"><b>{Math.round(v.hours)}</b><span>ώρες το {y}{y === String(nowD.getFullYear()) ? ' (μέχρι σήμερα)' : ''}</span></div>
         ))}
+        {s.upcoming && (
+          <div className="adm-card adm-card--ahead"><b>{Math.round(s.upcoming.hours)}</b><span>ώρες προγραμματισμένες ({s.upcoming.lessons} μαθήματα)</span></div>
+        )}
       </div>
 
       <h3 className="adm-h">Ώρες ανά μήνα (τελευταίοι 24)</h3>
@@ -692,20 +607,41 @@ const Stats = ({ notify }) => {
 /* ───────── Σελίδα ───────── */
 const AdminPage = () => {
   const { ready, user, isAdmin, signOut } = useAuth();
-  const [tab, setTab] = useState('requests');
+  const [tab, setTab] = useState('schedule');
   const [toast, setToast] = useState(null);
+  const [pendingCount, setPendingCount] = useState(0);
 
-  const notify = useCallback((text, kind = 'ok') => {
-    setToast({ text, kind });
+  // Μήνυμα στην κορυφή. action: προαιρετικό κουμπί (π.χ. «Αναίρεση»)
+  const notify = useCallback((text, kind = 'ok', action = null) => {
+    setToast({ text, kind, action });
     window.clearTimeout(notify.t);
-    notify.t = window.setTimeout(() => setToast(null), 6000);
+    notify.t = window.setTimeout(() => setToast(null), action ? 10000 : 6000);
   }, []);
+
+  // Πόσα αιτήματα περιμένουν: αριθμός στην καρτέλα και στον τίτλο του browser
+  const refreshCounts = useCallback(async () => {
+    const { count } = await supabase.from('lessons').select('id', { count: 'exact', head: true })
+      .in('status', ['pending', 'booked']).eq('kind', 'lesson').gte('ends_at', new Date().toISOString());
+    setPendingCount(count || 0);
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    refreshCounts();
+    const t = setInterval(() => { if (!document.hidden) refreshCounts(); }, 60000);
+    return () => clearInterval(t);
+  }, [isAdmin, refreshCounts]);
 
   // Στέλνει τις αλλαγές στο Google Calendar. Αν άλλο sync τρέχει ή κάτι αποτύχει, ξαναδοκιμάζει μόνο του
   // (και ούτως ή άλλως το αυτόματο sync τρέχει κάθε 5 λεπτά).
   const sync = useCallback(async () => {
     for (let i = 0; i < 4; i++) {
       const { data, error } = await supabase.functions.invoke('gcal-sync');
+      const safety = (data?.errors || []).find((e) => String(e).startsWith('safety'));
+      if (safety) {
+        notify('Λείπουν αρκετά μαθήματα από το Google Calendar ταυτόχρονα, οπότε δεν ακυρώθηκαν αυτόματα στο site. Αν τα έσβησες εσύ, ακύρωσέ τα από το Πρόγραμμα.', 'warn');
+        return;
+      }
       const pending = error || data?.retry || (data?.errors?.length ?? 0) > 0;
       if (!pending) return;
       if (i === 3) break;
@@ -715,7 +651,7 @@ const AdminPage = () => {
   }, [notify]);
 
   const header = <PageHero compact title="Διαχείριση" />;
-  const head = (<Helmet><title>Διαχείριση</title><meta name="robots" content="noindex" /></Helmet>);
+  const head = (<Helmet><title>{pendingCount ? `(${pendingCount}) Διαχείριση` : 'Διαχείριση'}</title><meta name="robots" content="noindex" /></Helmet>);
 
   if (!ready) return <div>{head}{header}<section className="band"><div className="container"><p className="adm-muted">Φόρτωση...</p></div></section></div>;
 
@@ -733,7 +669,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: Schedule, add: AddLesson, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
 
   return (
     <div>
@@ -748,11 +684,19 @@ const AdminPage = () => {
             {TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>
                 {label}
+                {key === 'requests' && pendingCount > 0 && <span className="adm-tabs__count">{pendingCount}</span>}
               </button>
             ))}
           </div>
-          {toast && <div className={`adm-toast adm-toast--${toast.kind}`} role="status">{toast.text}</div>}
-          <Active notify={notify} sync={sync} />
+          {toast && (
+            <div className={`adm-toast adm-toast--${toast.kind}`} role="status">
+              <span>{toast.text}</span>
+              {toast.action && (
+                <button type="button" className="adm-toast__action" onClick={() => { setToast(null); toast.action.onClick(); }}>{toast.action.label}</button>
+              )}
+            </div>
+          )}
+          <Active notify={notify} sync={sync} onCountsChange={refreshCounts} />
         </div>
       </section>
     </div>
