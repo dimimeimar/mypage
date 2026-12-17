@@ -83,3 +83,36 @@ export const saveRecent = (r) => {
 export const clearRecent = () => {
   try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
 };
+
+/* ───────── «Τα μαθήματά μου» και αιτήματα αλλαγής ώρας (014_lesson_changes.sql) ───────── */
+
+// Ο κωδικός σφάλματος που σηκώνει η βάση (too_soon, slot_taken, ...)
+const rpcCode = (error) => {
+  const m = /(too_soon|slot_taken|same_time|not_changeable|not_your_lesson|not_found)/.exec(error?.message || '');
+  return m ? m[1] : 'generic';
+};
+
+export const fetchMyLessons = async () => {
+  const { data, error } = await supabase.rpc('my_lessons');
+  if (error) { console.error('my_lessons failed:', error.message); return { ok: false, lessons: [] }; }
+  return { ok: true, lessons: data || [] };
+};
+
+/** Επιστρέφει { success, moved } · moved = το μάθημα ήταν ακόμα αίτημα και άλλαξε απευθείας */
+export const requestLessonChange = async (lessonId, start, message) => {
+  const { data, error } = await supabase.rpc('request_lesson_change', {
+    p_lesson: lessonId, p_start: start.toISOString(), p_message: message || null,
+  });
+  if (error) return { success: false, code: rpcCode(error) };
+  return { success: true, moved: data === null };
+};
+
+export const withdrawLessonChange = async (changeId) => {
+  const { error } = await supabase.rpc('withdraw_lesson_change', { p_change: changeId });
+  return { success: !error };
+};
+
+export const cancelMyLesson = async (lessonId) => {
+  const { error } = await supabase.rpc('cancel_my_lesson', { lesson_id: lessonId });
+  return { success: !error };
+};

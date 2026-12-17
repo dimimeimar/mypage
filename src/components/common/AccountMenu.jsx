@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { User, CalendarDays, Settings, LogOut } from 'lucide-react';
+import { User, CalendarDays, Settings, LogOut, ListChecks } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { ROUTES } from '../../constants/routes';
 import { accountEnabled } from '../../constants/features';
 
 const TEXT = {
-  el: { signIn: 'Σύνδεση', account: 'Λογαριασμός', calendar: 'Ημερολόγιο', admin: 'Διαχείριση', signOut: 'Αποσύνδεση', direct: 'Άμεση κράτηση ενεργή' },
-  en: { signIn: 'Sign in', account: 'Account', calendar: 'Calendar', admin: 'Administration', signOut: 'Sign out', direct: 'Direct booking enabled' },
+  el: { signIn: 'Σύνδεση', account: 'Λογαριασμός', mine: 'Τα μαθήματά μου', calendar: 'Ημερολόγιο', admin: 'Διαχείριση', signOut: 'Αποσύνδεση', direct: 'Άμεση κράτηση ενεργή' },
+  en: { signIn: 'Sign in', account: 'Account', mine: 'My lessons', calendar: 'Calendar', admin: 'Administration', signOut: 'Sign out', direct: 'Direct booking enabled' },
 };
 
 /* Μικρό εικονίδιο λογαριασμού στη γραμμή πλοήγησης.
@@ -46,6 +46,7 @@ const AccountMenu = () => {
               {name !== user.email && <span>{user.email}</span>}
               {canBookDirect && <em>{t.direct}</em>}
             </div>
+            <Link to={ROUTES.MY_LESSONS} className="menu-pop__item" onClick={() => setOpen(false)}><ListChecks size={16} />{t.mine}</Link>
             <Link to={ROUTES.CALENDAR} className="menu-pop__item" onClick={() => setOpen(false)}><CalendarDays size={16} />{t.calendar}</Link>
             {isAdmin && <Link to={ROUTES.ADMIN} className="menu-pop__item" onClick={() => setOpen(false)}><Settings size={16} />{t.admin}</Link>}
             <button type="button" className="menu-pop__item" onClick={() => { setOpen(false); signOut(); }}><LogOut size={16} />{t.signOut}</button>
@@ -67,6 +68,7 @@ export const AccountMobile = ({ onNavigate }) => {
   }
   return (
     <div className="mobile-menu__account-group">
+      <Link to={ROUTES.MY_LESSONS} className="mobile-menu__account" onClick={onNavigate}><ListChecks size={18} />{t.mine}</Link>
       <Link to={ROUTES.CALENDAR} className="mobile-menu__account" onClick={onNavigate}><CalendarDays size={18} />{t.calendar}</Link>
       {isAdmin && <Link to={ROUTES.ADMIN} className="mobile-menu__account" onClick={onNavigate}><Settings size={18} />{t.admin}</Link>}
       <button type="button" className="mobile-menu__account" onClick={() => { onNavigate(); signOut(); }}><LogOut size={18} />{t.signOut}</button>

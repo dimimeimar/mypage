@@ -14,6 +14,7 @@ export const ROUTES = {
   PLAY: '/play',
   LOGIN: '/login',
   ADMIN: '/admin',
+  MY_LESSONS: '/my-lessons',
   PRIVACY: '/privacy',
 };
 

@@ -226,3 +226,36 @@
   .adm-cal .cal-card__book { flex: 1; justify-content: center; }
   .adm-cal .cal-card__body { padding: 0.6rem; }
 }
+
+/* Προτεινόμενη ώρα από μαθητή */
+.adm-dot--change { background: transparent; border: 2px dashed #d4a853; box-shadow: none; }
+.adm-evbox--change { background: rgba(212, 168, 83, 0.12) !important; color: #6b4300 !important; outline: 2px dashed #d4a853; outline-offset: -2px; }
+[data-theme='dark'] .adm-evbox--change { color: #f0d49a !important; }
+
+/* ───────── Τα μαθήματά μου ───────── */
+.my-lessons { max-width: 46rem; }
+.my-h { margin: 0 0 1rem; font: 700 1.15rem var(--font-body); color: var(--color-text); }
+.my-h--muted { margin-top: 2.5rem; color: var(--color-text-muted); font-size: 1rem; }
+.my-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.my-lesson {
+  padding: 1rem 1.15rem; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); display: flex; flex-direction: column; gap: 0.5rem;
+}
+.my-lesson.is-past { opacity: 0.65; }
+.my-lesson__when strong { font-size: 1.02rem; }
+.my-lesson__when span { color: var(--color-text-muted); }
+.my-lesson__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--color-text-muted); }
+.my-lesson__note { margin: 0; padding: 0.5rem 0.7rem; border-left: 3px solid #d4a853; background: rgba(212, 168, 83, 0.1); font-size: 0.9rem; }
+.my-lesson__note.is-ok { border-left-color: var(--color-teal); background: rgba(45, 122, 122, 0.08); }
+.my-lesson__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+.my-lesson__hint { font-size: 0.82rem; }
+.adm-modal--wide { width: min(56rem, 100%); }
+.my-pick-cal .rbc-time-view { border-radius: 8px; }
+.my-pick-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0; }
+.my-pick-summary div { padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.my-pick-summary dt { font-size: 0.75rem; color: var(--color-text-muted); }
+.my-pick-summary dd { margin: 0.15rem 0 0; font-weight: 700; }
+.my-ev { border: 0 !important; border-radius: 6px !important; font-size: 0.75rem; }
+.my-ev--busy { background: #b8bec4 !important; color: #222 !important; }
+.my-ev--mine { background: var(--color-teal) !important; color: #fff !important; opacity: 0.55; }
+.my-ev--pick { background: #d4a853 !important; color: #1a1a1a !important; }

@@ -7,6 +7,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ROUTES } from '../../constants/routes';
 import PageHero from '../common/PageHero';
 import AdminCalendar from '../admin/AdminCalendar';
+import { ChangeItem } from '../admin/ChangeRequests';
+import { fetchPendingChanges } from '../admin/changeApi';
 import { fmt, fmtTime, errText } from '../admin/adminUtils';
 import '../../styles/admin.css';
 
@@ -30,15 +32,26 @@ const TABS = [
 /* ───────── Αιτήματα και άμεσες κρατήσεις που περιμένουν αποδοχή ───────── */
 const Requests = ({ notify, sync, onCountsChange }) => {
   const [rows, setRows] = useState(null);
+  const [changes, setChanges] = useState([]);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('lessons').select('*')
-      .in('status', ['pending', 'booked']).eq('kind', 'lesson')
-      .gte('ends_at', new Date().toISOString()).order('starts_at');
+    const [{ data, error }, ch] = await Promise.all([
+      supabase.from('lessons').select('*')
+        .in('status', ['pending', 'booked']).eq('kind', 'lesson')
+        .gte('ends_at', new Date().toISOString()).order('starts_at'),
+      fetchPendingChanges(),
+    ]);
     if (error) notify(errText(error), 'err');
     setRows(data || []);
+    setChanges(ch);
   }, [notify]);
+
+  const changeDone = async (msg) => {
+    notify(msg);
+    await load();
+    onCountsChange?.();
+    sync();
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -52,10 +65,11 @@ const Requests = ({ notify, sync, onCountsChange }) => {
   };
 
   if (!rows) return <p className="adm-muted">Φόρτωση...</p>;
-  if (!rows.length) return <p className="adm-muted">Δεν υπάρχουν αιτήματα που περιμένουν.</p>;
+  if (!rows.length && !changes.length) return <p className="adm-muted">Δεν υπάρχουν αιτήματα που περιμένουν.</p>;
 
   return (
     <ul className="adm-list">
+      {changes.map((c) => <ChangeItem key={c.id} change={c} notify={notify} onDone={changeDone} />)}
       {rows.map((r) => (
         <li key={r.id} className="adm-item">
           <div className="adm-item__main">
@@ -622,7 +636,8 @@ const AdminPage = () => {
   const refreshCounts = useCallback(async () => {
     const { count } = await supabase.from('lessons').select('id', { count: 'exact', head: true })
       .in('status', ['pending', 'booked']).eq('kind', 'lesson').gte('ends_at', new Date().toISOString());
-    setPendingCount(count || 0);
+    const ch = await fetchPendingChanges();
+    setPendingCount((count || 0) + ch.length);
   }, []);
 
   useEffect(() => {

@@ -25,6 +25,7 @@ const PAGES = {
   play: () => import('./components/pages/PlayPage.jsx'),
   login: () => import('./components/pages/LoginPage.jsx'),
   admin: () => import('./components/pages/AdminPage.jsx'),
+  myLessons: () => import('./components/pages/MyLessonsPage.jsx'),
   privacy: () => import('./components/pages/PrivacyPage.jsx'),
 };
 const ServicesPage = lazy(PAGES.services);
@@ -40,6 +41,7 @@ const ExercisesPage = lazy(PAGES.exercises);
 const PlayPage = lazy(PAGES.play);
 const LoginPage = lazy(PAGES.login);
 const AdminPage = lazy(PAGES.admin);
+const MyLessonsPage = lazy(PAGES.myLessons);
 const PrivacyPage = lazy(PAGES.privacy);
 
 function App() {
@@ -88,6 +90,7 @@ function App() {
               <Route path={ROUTES.PLAY} element={<PlayPage />} />
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
               <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+              <Route path={ROUTES.MY_LESSONS} element={<MyLessonsPage />} />
               <Route path={ROUTES.PRIVACY} element={<PrivacyPage />} />
               {/* Redirect any unknown routes to home */}
               <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />

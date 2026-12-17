@@ -10,6 +10,8 @@ import '../../styles/calendar.css';
 import { supabase } from '../../supabase';
 import CalToolbar from '../common/CalToolbar';
 import LessonEditor from './LessonEditor';
+import { ChangeModal } from './ChangeRequests';
+import { fetchPendingChanges } from './changeApi';
 import { errText, fmt, lessonTitle, minutesBetween } from './adminUtils';
 
 /* Πρόγραμμα διαχείρισης: το ίδιο ημερολόγιο με των μαθητών, αλλά με ονόματα και επεξεργασία.
@@ -47,6 +49,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
   const [view, setView] = useState(() => (window.matchMedia(MOBILE_QUERY).matches ? 'day' : 'week'));
   const [lessons, setLessons] = useState([]);
   const [google, setGoogle] = useState([]);
+  const [changes, setChanges] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [editor, setEditor] = useState(null);
   const [known, setKnown] = useState(new Map());
@@ -64,18 +67,20 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
 
   const load = useCallback(async () => {
     const { from, to } = winRef.current;
-    const [l, g] = await Promise.all([
+    const [l, g, ch] = await Promise.all([
       supabase.from('lessons').select('*')
         .in('status', ['pending', 'booked', 'approved'])
         .lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString())
         .order('starts_at').limit(2000),
       supabase.from('external_busy').select('google_event_id, starts_at, ends_at, title')
         .lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString()).limit(2000),
+      fetchPendingChanges(),
     ]);
     if (l.error) { notify(errText(l.error), 'err'); return; }
     if (g.error) notify(errText(g.error), 'err');
     setLessons(l.data || []);
     setGoogle(g.data || []);
+    setChanges(ch);
     setLoaded(true);
   }, [notify]);
 
@@ -107,7 +112,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
 
   const now = Date.now();
   const unsynced = lessons.filter((l) => l.status === 'approved' && !l.gcal_event_id && new Date(l.ends_at).getTime() > now).length;
-  const pending = lessons.filter((l) => l.status === 'pending' && new Date(l.ends_at).getTime() > now).length;
+  const pending = lessons.filter((l) => l.status === 'pending' && new Date(l.ends_at).getTime() > now).length + changes.length;
 
   const events = useMemo(() => [
     ...lessons.map((l) => ({
@@ -129,11 +134,22 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
       start: new Date(g.starts_at),
       end: new Date(g.ends_at),
     })),
-  ], [lessons, google]);
+    // Προτεινόμενη νέα ώρα από μαθητή: «φάντασμα» μέχρι να απαντήσεις
+    ...changes.map((c) => ({
+      id: `c-${c.id}`,
+      type: 'change',
+      change: c,
+      title: `${c.lesson.student_name}`,
+      note: 'Ζητά αλλαγή εδώ',
+      start: new Date(c.new_starts_at),
+      end: new Date(c.new_ends_at),
+    })),
+  ], [lessons, google, changes]);
 
   const eventClass = (ev) => {
     const past = ev.end.getTime() < now ? ' is-past' : '';
     if (ev.type === 'google') return { className: `adm-evbox adm-evbox--google${past}` };
+    if (ev.type === 'change') return { className: 'adm-evbox adm-evbox--change' };
     const l = ev.lesson;
     if (l.kind === 'block') return { className: `adm-evbox adm-evbox--block${past}` };
     return { className: `adm-evbox adm-evbox--${l.status}${l.status === 'approved' && !l.gcal_event_id ? ' is-unsynced' : ''}${past}` };
@@ -158,7 +174,10 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
     openNew(s, e);
   };
 
-  const onSelectEvent = (ev) => setEditor(ev.type === 'google' ? { mode: 'google', ext: ev.ext } : { mode: 'edit', lesson: ev.lesson });
+  const onSelectEvent = (ev) => {
+    if (ev.type === 'change') { setEditor({ mode: 'change', change: ev.change }); return; }
+    setEditor(ev.type === 'google' ? { mode: 'google', ext: ev.ext } : { mode: 'edit', lesson: ev.lesson });
+  };
 
   // Σύρσιμο / αλλαγή διάρκειας: γράφεται αμέσως, με «Αναίρεση» στο μήνυμα
   const move = async ({ event, start, end }) => {
@@ -221,6 +240,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
           <span><i className="adm-dot adm-dot--pending" />Αίτημα</span>
           <span><i className="adm-dot adm-dot--block" />Κλείσιμο</span>
           <span><i className="adm-dot adm-dot--google" />Μόνο Google</span>
+          {changes.length > 0 && <span><i className="adm-dot adm-dot--change" />Ζητά αλλαγή</span>}
         </div>
         <div className="adm-cal__status">
           {pending > 0 && <span>{pending} {pending === 1 ? 'αίτημα περιμένει' : 'αιτήματα περιμένουν'}</span>}
@@ -270,7 +290,10 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
         {[...known.values()].map((k) => <option key={k.name} value={k.name} />)}
       </datalist>
 
-      {editor && (
+      {editor?.mode === 'change' && (
+        <ChangeModal change={editor.change} notify={notify} onClose={() => setEditor(null)} onDone={(msg) => afterChange(msg)} />
+      )}
+      {editor && editor.mode !== 'change' && (
         <LessonEditor
           key={editor.lesson?.id || editor.ext?.google_event_id || `${editor.start}`}
           state={editor}
