@@ -18,6 +18,7 @@ import {
 } from '../../services/bookingService';
 import PageHero from '../common/PageHero';
 import CalToolbar from '../common/CalToolbar';
+import { USE_EMAILJS } from '../../constants/features';
 
 /* «Τα μαθήματά μου»: ο συνδεδεμένος μαθητής βλέπει τα μαθήματά του (και όσα του έκλεισε το admin με το email του),
    ζητάει αλλαγή ώρας πάνω στο ημερολόγιο και ακυρώνει όταν απομένουν ≥48 ώρες. */
@@ -180,6 +181,7 @@ const MyLessonsPage = () => {
 
   // Email προς τον Δημήτρη με το ίδιο πρότυπο EmailJS που χρησιμοποιούν οι κρατήσεις
   const notifyAdmin = (subject, intro, startIso, endIso, notes) => {
+    if (!USE_EMAILJS) return; // τα στέλνει πλέον η βάση (send-email)
     const s = new Date(startIso);
     emailjs.send(
       import.meta.env.VITE_EMAILJS_SERVICE_ID,

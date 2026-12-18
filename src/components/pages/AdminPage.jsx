@@ -56,7 +56,11 @@ const Requests = ({ notify, sync, onCountsChange }) => {
   useEffect(() => { load(); }, [load]);
 
   const decide = async (row, status) => {
-    const { error } = await supabase.from('lessons').update({ status }).eq('id', row.id);
+    // Σειρά: όλα τα αιτήματα της σειράς μαζί, με μία εντολή (και ένα email στον μαθητή)
+    const q = supabase.from('lessons').update({ status });
+    const { error } = row.series
+      ? await q.eq('series_id', row.series_id).in('status', ['pending', 'booked']).gte('ends_at', new Date().toISOString())
+      : await q.eq('id', row.id);
     if (error) { notify(errText(error), 'err'); return; }
     notify(status === 'approved' ? 'Εγκρίθηκε. Στέλνεται στο Google Calendar.' : 'Απορρίφθηκε.');
     await load();
@@ -65,25 +69,41 @@ const Requests = ({ notify, sync, onCountsChange }) => {
   };
 
   if (!rows) return <p className="adm-muted">Φόρτωση...</p>;
+  // Τα αιτήματα μιας εβδομαδιαίας σειράς φαίνονται ως ένα
+  const items = [];
+  const seen = new Map();
+  rows.forEach((r) => {
+    if (!r.series_id) { items.push(r); return; }
+    const g = seen.get(r.series_id);
+    if (g) { g.all.push(r); return; }
+    const item = { ...r, series: true, all: [r] };
+    seen.set(r.series_id, item);
+    items.push(item);
+  });
+
   if (!rows.length && !changes.length) return <p className="adm-muted">Δεν υπάρχουν αιτήματα που περιμένουν.</p>;
 
   return (
     <ul className="adm-list">
       {changes.map((c) => <ChangeItem key={c.id} change={c} notify={notify} onDone={changeDone} />)}
-      {rows.map((r) => (
+      {items.map((r) => (
         <li key={r.id} className="adm-item">
           <div className="adm-item__main">
             <strong>{r.student_name}</strong>
             <span className={`adm-badge${r.status === 'booked' ? ' adm-badge--direct' : ''}`}>
-              {r.status === 'booked' ? 'Άμεση κράτηση (πιάνει την ώρα)' : 'Αίτημα'}
+              {r.series ? `Εβδομαδιαία σειρά, ${r.all.length} μαθήματα` : r.status === 'booked' ? 'Άμεση κράτηση (πιάνει την ώρα)' : 'Αίτημα'}
             </span>
-            <div>{fmt(r.starts_at)} - {fmtTime(r.ends_at)}</div>
+            {r.series ? (
+              <div>
+                {r.all.map((x) => <div key={x.id}>{fmt(x.starts_at)} - {fmtTime(x.ends_at)}</div>)}
+              </div>
+            ) : <div>{fmt(r.starts_at)} - {fmtTime(r.ends_at)}</div>}
             {r.student_email && <div className="adm-muted">{r.student_email}</div>}
             {r.notes && <div className="adm-muted">{r.notes}</div>}
           </div>
           <div className="adm-item__actions">
-            <button type="button" className="btn-primary" onClick={() => decide(r, 'approved')}>Αποδοχή</button>
-            <button type="button" className="btn-outline" onClick={() => decide(r, 'rejected')}>Απόρριψη</button>
+            <button type="button" className="btn-primary" onClick={() => decide(r, 'approved')}>{r.series ? 'Αποδοχή όλων' : 'Αποδοχή'}</button>
+            <button type="button" className="btn-outline" onClick={() => decide(r, 'rejected')}>{r.series ? 'Απόρριψη όλων' : 'Απόρριψη'}</button>
           </div>
         </li>
       ))}

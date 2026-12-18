@@ -68,6 +68,24 @@ export const cancelRecentBooking = async (id, cancelToken) => {
 
 export const GRACE_MINUTES = 10;
 
+/** Εβδομαδιαία σειρά (μόνο για συνδεδεμένους). Επιστρέφει { success, rows:[{starts_at, ok, reason}], code } */
+export const bookSeries = async ({ title, studentEmail, startTime, endTime, notes, weeks }) => {
+  const { data, error } = await supabase.rpc('book_series', {
+    p_start: startTime.toISOString(),
+    p_minutes: Math.round((endTime - startTime) / 60000),
+    p_weeks: weeks,
+    p_name: title,
+    p_email: studentEmail,
+    p_notes: notes || null,
+  });
+  if (error) {
+    const m = /(too_many_pending|login_required|bad_weeks|bad_duration|past)/.exec(error.message || '');
+    console.error('book_series failed:', error.message);
+    return { success: false, code: m ? m[1] : 'generic' };
+  }
+  return { success: true, rows: data || [] };
+};
+
 /* Η τελευταία κράτηση αυτού του browser, για το παράθυρο μετανοίας (επιβιώνει σε refresh). */
 const RECENT_KEY = 'recent-booking-v1';
 export const loadRecent = () => {

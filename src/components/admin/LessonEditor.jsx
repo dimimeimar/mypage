@@ -87,6 +87,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
     if (clash && !window.confirm(`Πέφτει πάνω στο «${clash.title || 'γεγονός'}» του Google Calendar. Να μπει κανονικά;`)) return;
 
     const n = Math.max(1, Math.min(52, Number(f.repeat) || 1));
+    const seriesId = n > 1 ? crypto.randomUUID() : null;
     const failed = [];
     let ok = 0;
     for (let i = 0; i < n; i++) {
@@ -94,6 +95,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
       const ei = addDays(e, 7 * i);
       const { error } = await supabase.from('lessons').insert({
         ...fields(), status: 'approved', starts_at: si.toISOString(), ends_at: ei.toISOString(),
+        ...(seriesId ? { series_id: seriesId } : {}),
       });
       if (error) failed.push(`${fmt(si.toISOString())} (${errText(error)})`);
       else ok += 1;
@@ -129,6 +131,14 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
     const { error } = await supabase.from('lessons').update({ status }).eq('id', lesson.id);
     if (error) { notify(errText(error), 'err'); return; }
     onChanged(msg);
+  });
+
+  // Όλη η σειρά του μαθητή (όσα μαθήματα της περιμένουν ακόμα έγκριση)
+  const approveSeries = () => run(async () => {
+    const { error, count } = await supabase.from('lessons').update({ status: 'approved' }, { count: 'exact' })
+      .eq('series_id', lesson.series_id).in('status', ['pending', 'booked']).gte('ends_at', new Date().toISOString());
+    if (error) { notify(errText(error), 'err'); return; }
+    onChanged(`Εγκρίθηκαν ${count ?? ''} μαθήματα της σειράς.`);
   });
 
   const purge = () => run(async () => {
@@ -253,6 +263,9 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
                 <button type="button" className="btn-primary" disabled={busy} onClick={() => save({ status: 'approved' })}>Αποδοχή</button>
               ) : (
                 <button type="submit" className="btn-primary" disabled={busy || !dirty}>Αποθήκευση</button>
+              )}
+              {(status === 'pending' || status === 'booked') && lesson.series_id && !dirty && (
+                <button type="button" className="btn-outline" disabled={busy} onClick={approveSeries}>Αποδοχή όλης της σειράς</button>
               )}
               {(status === 'pending' || status === 'booked') && dirty && (
                 <button type="submit" className="btn-outline" disabled={busy}>Αποθήκευση χωρίς αποδοχή</button>

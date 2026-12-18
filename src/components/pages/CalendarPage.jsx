@@ -21,9 +21,9 @@ import {
 import BookingModal from '../common/BookingModal';
 import CalToolbar from '../common/CalToolbar';
 import { Link } from 'react-router-dom';
-import { fetchBusy, createBookingRequest, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
+import { fetchBusy, createBookingRequest, bookSeries, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
 import RecentBookingBar from '../common/RecentBookingBar';
-import { accountEnabled } from '../../constants/features';
+import { accountEnabled, USE_EMAILJS } from '../../constants/features';
 import { ROUTES } from '../../constants/routes';
 import { useTranslation } from '../../hooks/useTranslation';
 import { calendarData, STATUS_COLORS } from '../../data/calendar_data';
@@ -152,8 +152,8 @@ const CalendarPage = () => {
             if (r.closed) dropRecent();
             return;
         }
-        // Ενημέρωση email προς εμένα (ίδιο πρότυπο με τις κρατήσεις)
-        emailjs.send(
+        // Ενημέρωση email προς εμένα: πλέον τη στέλνει η βάση (send-email). Το EmailJS μένει μόνο ως εφεδρεία.
+        if (USE_EMAILJS) emailjs.send(
             import.meta.env.VITE_EMAILJS_SERVICE_ID,
             import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
             {
@@ -278,6 +278,22 @@ const CalendarPage = () => {
             alert(t.alerts.overlapSubmit);
             return;
         }
+        // Εβδομαδιαία σειρά: η βάση κλείνει όσες εβδομάδες είναι ελεύθερες και λέει ποιες παραλείφθηκαν
+        if (user && bookingData.repeatWeeks > 1) {
+            const r = await bookSeries({ ...bookingData, weeks: bookingData.repeatWeeks });
+            if (!r.success) {
+                alert(r.code === 'too_many_pending' ? t.booking.seriesTooMany : t.alerts.genericError);
+                return;
+            }
+            const okRows = r.rows.filter((x) => x.ok);
+            if (!okRows.length) { alert(t.booking.seriesNone); return; }
+            const skipped = r.rows.filter((x) => !x.ok)
+                .map((x) => new Date(x.starts_at).toLocaleDateString(t.booking.dateLocale, { day: 'numeric', month: 'short' }))
+                .join(', ');
+            alert(t.booking.seriesResult(okRows.length, r.rows.length, skipped));
+            setReloadKey((k) => k + 1);
+            return;
+        }
         try {
             // Άμεση κράτηση μόνο αν ο χρήστης είναι συνδεδεμένος, έχει δικαίωμα και η ώρα είναι ≥48 ώρες μπροστά
             const direct = canBookDirect && !!user && bookingData.startTime.getTime() >= Date.now() + 48 * 3600 * 1000;
@@ -287,8 +303,8 @@ const CalendarPage = () => {
                 throw new Error('Failed to create booking request');
             }
 
-            // Ειδοποίηση με email (προσωρινά, μέχρι να έρθουν οι ειδοποιήσεις από το admin)
-            emailjs.send(
+            // Τα email τα στέλνει πλέον η βάση (send-email). Το EmailJS μένει μόνο ως εφεδρεία.
+            if (USE_EMAILJS) emailjs.send(
                 import.meta.env.VITE_EMAILJS_SERVICE_ID,
                 import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
                 {
@@ -449,6 +465,7 @@ const CalendarPage = () => {
             {/* Booking Modal */}
             <BookingModal
                 directBooking={canBookDirect}
+                canRepeat={!!user}
                 prefill={prefill}
                 isOpen={showBookingModal}
                 onClose={() => setShowBookingModal(false)}

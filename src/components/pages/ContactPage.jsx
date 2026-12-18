@@ -6,6 +6,8 @@ import { contactData } from '../../data/contact_data';
 import OpenStreetMap from '../common/OpenStreetMap';
 import { Mail, Phone, MapPin, MessageSquare, Send, MessageCircle, Video } from 'lucide-react';
 import PageHero from '../common/PageHero';
+import { supabase } from '../../supabase';
+import { USE_EMAILJS } from '../../constants/features';
 
 // EmailJS - βλ. https://dashboard.emailjs.com. Χρειάζεται VITE_EMAILJS_PUBLIC_KEY στο .env
 // (Επιβεβαίωσε ότι τα ονόματα των μεταβλητών ταιριάζουν με το template σου στο dashboard.)
@@ -41,6 +43,16 @@ const ContactPage = () => {
     setErrors({});
     setStatus('sending');
     try {
+      if (!USE_EMAILJS) {
+        // Από το Gmail σου μέσω της function send-email· η «Απάντηση» πάει κατευθείαν στον επισκέπτη
+        const { data, error } = await supabase.functions.invoke('send-email', {
+          body: { kind: 'contact', name: form.name, email: form.email, subject: form.subject, message: form.message },
+        });
+        if (error || !data?.ok) throw error || new Error(data?.error || 'send failed');
+        setStatus('success');
+        setForm({ name: '', email: '', subject: '', message: '' });
+        return;
+      }
       await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,

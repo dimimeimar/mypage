@@ -7,7 +7,8 @@ import {
   Mail,
   FileText,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Repeat
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { calendarData } from '../../data/calendar_data';
@@ -18,6 +19,7 @@ const BookingModal = ({
   selectedSlot,
   onSubmit,
   directBooking = false,
+  canRepeat = false,
   prefill = null
 }) => {
   const { language } = useTranslation();
@@ -28,7 +30,8 @@ const BookingModal = ({
     title: '',
     startTime: null,
     endTime: null,
-    notes: ''
+    notes: '',
+    repeatWeeks: 1
   });
 
   const [errors, setErrors] = useState({});
@@ -195,6 +198,7 @@ const BookingModal = ({
         startTime: formData.startTime,
         endTime: formData.endTime,
         notes: formData.notes,
+        repeatWeeks: canRepeat ? Number(formData.repeatWeeks) || 1 : 1,
         isVerified: isVerifiedUser,
         status: isVerifiedUser ? 'approved' : 'pending',
         bookedBy: isVerifiedUser ? 'verified_user' : 'pending_request'
@@ -208,7 +212,8 @@ const BookingModal = ({
         title: '',
         startTime: null,
         endTime: null,
-        notes: ''
+        notes: '',
+        repeatWeeks: 1
       });
 
       onClose();
@@ -384,6 +389,38 @@ const BookingModal = ({
                   <AlertCircle className="h-4 w-4 mr-1" />
                   {errors.time}
                 </p>
+              )}
+            </div>
+
+            {/* Εβδομαδιαία επανάληψη */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="booking-repeat">
+                <Repeat className="h-4 w-4 inline mr-2" />
+                {t.repeatLabel}
+              </label>
+              {canRepeat ? (
+                <>
+                  <select
+                    id="booking-repeat"
+                    value={formData.repeatWeeks}
+                    onChange={(e) => setFormData({ ...formData, repeatWeeks: Number(e.target.value) })}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+                  >
+                    <option value={1}>{t.repeatOnce}</option>
+                    {t.repeatPeriods.map(([w, label]) => <option key={w} value={w}>{t.repeatWeekly(w, label)}</option>)}
+                  </select>
+                  {formData.repeatWeeks > 1 && formData.startTime && (
+                    <p className="text-xs text-gray-600 mt-2">
+                      {t.repeatUntil(
+                        formData.startTime.toLocaleDateString(t.dateLocale, { weekday: 'long' }),
+                        new Date(formData.startTime.getTime() + (formData.repeatWeeks - 1) * 7 * 86400000)
+                          .toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })
+                      )}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-gray-600">{t.repeatLogin}</p>
               )}
             </div>
 
