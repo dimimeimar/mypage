@@ -142,6 +142,8 @@ export const subjectsData = {
             'Matlab',
             'Scratch',
             'Unity',
+            'Roblox Studio (Luau)',
+            'Godot',
             'Blender',
             'Cloud Computing (Firebase, Azure)',
             'ChatGPT'
@@ -342,6 +344,8 @@ export const subjectsData = {
             'MATLAB Scientific Computing',
             'Scratch Visual Programming',
             'Unity Game Development',
+            'Roblox Studio (Luau)',
+            'Godot (GDScript)',
             'Blender 3D Modeling',
             'Cloud Computing (Firebase, Azure)',
             'AI Tools and ChatGPT Integration'

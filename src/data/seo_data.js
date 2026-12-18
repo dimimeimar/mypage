@@ -56,6 +56,17 @@ export const seoData = {
       description: 'Support for international students preparing for SAT, ACT, BMAT, UCAT, IMAT, IB and A-Levels, online or in Thessaloniki.'
     }
   },
+  gamedev: {
+    path: '/services/game-dev',
+    el: {
+      title: 'Game Development & AI για παιδιά | Roblox, Unity, Godot | Online μαθήματα',
+      description: 'Μαθήματα δημιουργίας παιχνιδιών για παιδιά και εφήβους σε Roblox Studio, Unity, Godot και Blender, με σωστή χρήση AI. Online για Ελλάδα και εξωτερικό, στα ελληνικά ή αγγλικά.'
+    },
+    en: {
+      title: 'Game Development & AI for Kids | Roblox, Unity, Godot Lessons Online',
+      description: 'Online game development lessons for kids and teens in Roblox Studio, Unity, Godot and Blender, including how to use AI the right way. 1-to-1, in English or Greek, worldwide.'
+    }
+  },
   consulting: {
     path: '/services/consulting',
     el: {

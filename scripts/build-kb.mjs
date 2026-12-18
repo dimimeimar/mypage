@@ -24,6 +24,7 @@ const SOURCES = [
   { file: 'services_data', exp: 'servicesData', url: '/services', title: { el: 'Υπηρεσίες', en: 'Services' } },
   { file: 'subjects', exp: 'subjectsData', url: '/services/subjects', title: { el: 'Μαθήματα', en: 'Lessons' } },
   { file: 'schools_data', exp: 'schoolsData', url: '/services/schools', title: { el: 'Σχολές και εξετάσεις', en: 'Schools and exams' } },
+  { file: 'game_dev_data', exp: 'gameDevData', url: '/services/game-dev', title: { el: 'Game Dev & AI για παιδιά', en: 'Game Dev & AI for kids' } },
   { file: 'consulting_data', exp: 'consultingData', url: '/services/consulting', title: { el: 'Συμβουλευτική', en: 'Consulting' } },
   { file: 'repairs_data', exp: 'repairsData', url: '/services/repairs', title: { el: 'Επισκευές', en: 'Repairs' } },
   { file: 'contact_data', exp: 'contactData', url: '/contact', title: { el: 'Επικοινωνία', en: 'Contact' } },

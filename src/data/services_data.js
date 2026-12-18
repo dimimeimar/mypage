@@ -1,6 +1,6 @@
 // Κείμενο της landing σελίδας Υπηρεσίες, οργανωμένο ανά γλώσσα.
 // Χρήση: const d = servicesData[language] || servicesData.el;
-import { BookOpen, GraduationCap, Briefcase, Wrench } from 'lucide-react';
+import { BookOpen, GraduationCap, Briefcase, Wrench, Gamepad2 } from 'lucide-react';
 import { ROUTES } from '../constants/routes';
 
 export const servicesData = {
@@ -18,6 +18,14 @@ export const servicesData = {
         title: 'Μαθήματα',
         description: 'Ιδιαίτερα μαθήματα σε Πληροφορική, Μαθηματικά, Φυσική και Game Development - από σχολείο μέχρι πανεπιστήμιο και επαγγελματική εξειδίκευση.',
         cta: 'Δείτε τα Μαθήματα'
+      },
+      {
+        key: 'gamedev',
+        icon: Gamepad2,
+        path: ROUTES.SERVICES_GAMEDEV,
+        title: 'Game Dev & AI για παιδιά',
+        description: 'Το παιδί φτιάχνει το δικό του παιχνίδι σε Roblox, Unity ή Godot, με 3D σχεδιασμό και σωστή χρήση AI. Online για Ελλάδα και εξωτερικό.',
+        cta: 'Δείτε το Game Dev'
       },
       {
         key: 'schools',
@@ -65,6 +73,14 @@ export const servicesData = {
         title: 'Lessons',
         description: 'Private tutoring in Computer Science, Mathematics, Physics and Game Development - from school level to university and professional specialization.',
         cta: 'View Lessons'
+      },
+      {
+        key: 'gamedev',
+        icon: Gamepad2,
+        path: ROUTES.SERVICES_GAMEDEV,
+        title: 'Game Dev & AI for Kids',
+        description: 'Your child builds their own game in Roblox, Unity or Godot, with 3D design and the right way to use AI. Online, worldwide.',
+        cta: 'See Game Dev'
       },
       {
         key: 'schools',

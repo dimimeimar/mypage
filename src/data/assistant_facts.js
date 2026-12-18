@@ -15,6 +15,12 @@ export const assistantFacts = {
       `Επικοινωνία με τον Δημήτρη: email ${CONTACT_INFO.EMAIL}, τηλέφωνο, WhatsApp και Viber ${CONTACT_INFO.PHONE}, ή η φόρμα στη σελίδα Επικοινωνία (/contact). Για γρήγορη απάντηση προτείνεται WhatsApp ή Viber.`,
       'Ώρες επικοινωνίας: Δευτέρα έως Κυριακή 9:00 έως 21:00. Η απάντηση έρχεται συνήθως εντός 2 έως 4 ωρών.',
     ],
+    gamedev: [
+      'Ο Δημήτρης κάνει μαθήματα Game Development και AI για παιδιά και εφήβους (σελίδα /services/game-dev): Roblox Studio με Luau, Unity με C#, Godot με GDScript, 3D σχεδιασμό με Blender και σωστή χρήση εργαλείων AI για κώδικα, εικόνες και 3D μοντέλα.',
+      'Ηλικίες για game development: συνήθως από 8 ετών με Roblox Studio, από 10-11 με Godot και από 12 με Unity. Δεν χρειάζεται προηγούμενη εμπειρία. Το παιδί δουλεύει πάνω στο δικό του παιχνίδι και στο τέλος το δημοσιεύει.',
+      'Τα μαθήματα game development γίνονται online για παιδιά από την Ελλάδα και το εξωτερικό, στα ελληνικά ή στα αγγλικά, και δια ζώσης στη Θεσσαλονίκη. Οι γονείς μπορούν να παρακολουθούν. Χρειάζεται υπολογιστής Windows ή Mac (το Roblox Studio δεν τρέχει σε tablet ή Chromebook) και όλα τα εργαλεία είναι δωρεάν.',
+      'Ο Δημήτρης φτιάχνει και δικά του παιχνίδια σε Unity και Roblox. Μαθήματα game development και vibe coding με AI γίνονται και για ενήλικες.',
+    ],
     pricing: [
       'Οι τιμές δεν δημοσιεύονται στο site. Διαφέρουν ανάλογα με το μάθημα και το επίπεδο, και ο Δημήτρης δίνει προσωπική προσφορά όταν επικοινωνήσετε μαζί του (σελίδα /contact).',
     ],
@@ -27,7 +33,7 @@ export const assistantFacts = {
       'Μετά από κάθε κράτηση, έγκριση, αλλαγή ή ακύρωση ο μαθητής λαμβάνει email.',
     ],
     pages: [
-      'Σελίδες του site: Αρχική (/), Υπηρεσίες (/services), Μαθήματα (/services/subjects), Σχολές (/services/schools), Συμβουλευτική (/services/consulting), Επισκευές (/services/repairs), Σχετικά με εμένα (/about), Επικοινωνία (/contact), Ημερολόγιο (/calendar), Έργα (/work), Ασκήσεις (/exercises), Παιχνίδια (/play), Τα μαθήματά μου (/my-lessons), Σύνδεση (/login).',
+      'Σελίδες του site: Αρχική (/), Υπηρεσίες (/services), Μαθήματα (/services/subjects), Σχολές (/services/schools), Συμβουλευτική (/services/consulting), Επισκευές (/services/repairs), Σχετικά με εμένα (/about), Επικοινωνία (/contact), Ημερολόγιο (/calendar), Έργα (/work), Game Dev για παιδιά (/services/game-dev), Ασκήσεις (/exercises), Παιχνίδια (/play), Τα μαθήματά μου (/my-lessons), Σύνδεση (/login).',
     ],
     assistant: [
       'Η Ψηφιακή Γραμματεία είναι βοηθός με τεχνητή νοημοσύνη. Απαντά μόνο με βάση τις πληροφορίες του site και μπορεί να κάνει λάθη, οπότε για κάτι σημαντικό είναι καλό να επιβεβαιώνεται με τον Δημήτρη.',
@@ -43,6 +49,12 @@ export const assistantFacts = {
       `Contact Dimitris: email ${CONTACT_INFO.EMAIL}, phone, WhatsApp and Viber ${CONTACT_INFO.PHONE}, or the form on the Contact page (/contact). For a quick answer, WhatsApp or Viber is recommended.`,
       'Contact hours: Monday to Sunday, 9:00 to 21:00 (Greece time). A reply usually comes within 2 to 4 hours.',
     ],
+    gamedev: [
+      'Dimitris teaches Game Development and AI for kids and teens (page /services/game-dev): Roblox Studio with Luau, Unity with C#, Godot with GDScript, 3D design with Blender, and using AI tools properly for code, images and 3D models.',
+      'Ages for game development: usually from 8 with Roblox Studio, from 10-11 with Godot and from 12 with Unity. No previous experience is needed. The child works on their own game and publishes it at the end.',
+      'Game development lessons are online for children in Greece and abroad (UK, Europe and beyond), in English or Greek, and in person in Thessaloniki. Parents can sit in. A Windows or Mac computer is needed (Roblox Studio does not run on tablets or Chromebooks) and all tools are free.',
+      'Dimitris makes his own games in Unity and Roblox. Game development and AI "vibe coding" lessons are also available for adults.',
+    ],
     pricing: [
       'Prices are not published on the site. They depend on the subject and level, and Dimitris gives a personal quote when you contact him (page /contact).',
     ],
@@ -55,7 +67,7 @@ export const assistantFacts = {
       'After every booking, approval, change or cancellation the student receives an email.',
     ],
     pages: [
-      'Site pages: Home (/), Services (/services), Lessons (/services/subjects), Schools (/services/schools), Consulting (/services/consulting), Repairs (/services/repairs), About (/about), Contact (/contact), Calendar (/calendar), Work (/work), Exercises (/exercises), Play (/play), My lessons (/my-lessons), Sign in (/login).',
+      'Site pages: Home (/), Services (/services), Lessons (/services/subjects), Schools (/services/schools), Consulting (/services/consulting), Repairs (/services/repairs), About (/about), Contact (/contact), Calendar (/calendar), Work (/work), Game Dev for kids (/services/game-dev), Exercises (/exercises), Play (/play), My lessons (/my-lessons), Sign in (/login).',
     ],
     assistant: [
       'The Digital Assistant is an AI helper. It answers only from the information on this site and can make mistakes, so anything important is worth confirming with Dimitris.',

@@ -4,6 +4,7 @@ export const ROUTES = {
   SERVICES_SUBJECTS: '/services/subjects',
   SERVICES_SCHOOLS: '/services/schools',
   SERVICES_CONSULTING: '/services/consulting',
+  SERVICES_GAMEDEV: '/services/game-dev',
   SERVICES_REPAIRS: '/services/repairs',
   SUBJECTS: '/subjects', // παλιό route - διατηρείται μόνο για redirect (SEO/bookmarks)
   ABOUT: '/about',
@@ -27,6 +28,7 @@ export const NAV_ITEMS = [
     label: 'nav.services',
     children: [
       { key: 'subjects', path: ROUTES.SERVICES_SUBJECTS, label: 'nav.subjects' },
+      { key: 'gamedev', path: ROUTES.SERVICES_GAMEDEV, label: 'nav.gamedev' },
       { key: 'schools', path: ROUTES.SERVICES_SCHOOLS, label: 'nav.schools' },
       { key: 'consulting', path: ROUTES.SERVICES_CONSULTING, label: 'nav.consulting' },
       { key: 'repairs', path: ROUTES.SERVICES_REPAIRS, label: 'nav.repairs' },
