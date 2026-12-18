@@ -1,6 +1,22 @@
 // Κείμενα της σελίδας «Τα μαθήματά μου» (/my-lessons)
 export const myLessonsData = {
   el: {
+    // Συνδρομή ημερολογίου (iCal)
+    sub: {
+      title: 'Τα μαθήματα στο ημερολόγιό σας',
+      body: 'Προσθέστε τα μαθήματά σας στο Google, Apple ή Outlook Calendar. Ενημερώνονται μόνα τους όταν κλείνετε, αλλάζετε ή ακυρώνετε μάθημα.',
+      open: 'Σύνδεση με το ημερολόγιό μου',
+      google: 'Google Calendar',
+      apple: 'Apple / iPhone',
+      outlook: 'Outlook',
+      copy: 'Αντιγραφή συνδέσμου',
+      copied: 'Ο σύνδεσμος αντιγράφηκε.',
+      note: 'Το Google Calendar ελέγχει για αλλαγές περίπου κάθε λίγες ώρες, οπότε μια αλλαγή μπορεί να φανεί με καθυστέρηση. Εδώ, στο site, βλέπετε πάντα την τρέχουσα εικόνα. Ο σύνδεσμος είναι προσωπικός: μην τον μοιράζεστε.',
+      reset: 'Νέος σύνδεσμος',
+      resetConfirm: 'Ο τωρινός σύνδεσμος θα σταματήσει να δουλεύει και θα χρειαστεί να προσθέσετε ξανά το ημερολόγιο. Συνέχεια;',
+      resetDone: 'Δημιουργήθηκε νέος σύνδεσμος.',
+      error: 'Δεν ήταν δυνατή η δημιουργία συνδέσμου. Δοκιμάστε ξανά.',
+    },
     title: 'Τα μαθήματά μου',
     subtitle: 'Δείτε τα επόμενα μαθήματά σας και ζητήστε αλλαγή ώρας.',
     signInTitle: 'Συνδεθείτε για να δείτε τα μαθήματά σας',
@@ -58,6 +74,22 @@ export const myLessonsData = {
     calendarMessages: { today: 'Σήμερα', previous: 'Προηγούμενο', next: 'Επόμενο', week: 'Εβδομάδα', day: 'Ημέρα' },
   },
   en: {
+    // Calendar subscription (iCal)
+    sub: {
+      title: 'Your lessons in your calendar',
+      body: 'Add your lessons to Google, Apple or Outlook Calendar. They update on their own when you book, reschedule or cancel a lesson.',
+      open: 'Connect my calendar',
+      google: 'Google Calendar',
+      apple: 'Apple / iPhone',
+      outlook: 'Outlook',
+      copy: 'Copy link',
+      copied: 'Link copied.',
+      note: 'Google Calendar checks for changes every few hours, so a change may show up with a delay. Here on the site you always see the current picture. The link is personal: do not share it.',
+      reset: 'New link',
+      resetConfirm: 'Your current link will stop working and you will need to add the calendar again. Continue?',
+      resetDone: 'A new link was created.',
+      error: 'The link could not be created. Please try again.',
+    },
     title: 'My lessons',
     subtitle: 'See your upcoming lessons and ask to change a time.',
     signInTitle: 'Sign in to see your lessons',
