@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { User, CalendarDays, Settings, LogOut, ListChecks } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -7,9 +7,13 @@ import { ROUTES } from '../../constants/routes';
 import { accountEnabled } from '../../constants/features';
 
 const TEXT = {
-  el: { signIn: 'Σύνδεση', account: 'Λογαριασμός', mine: 'Τα μαθήματά μου', calendar: 'Ημερολόγιο', admin: 'Διαχείριση', signOut: 'Αποσύνδεση', direct: 'Άμεση κράτηση ενεργή' },
-  en: { signIn: 'Sign in', account: 'Account', mine: 'My lessons', calendar: 'Calendar', admin: 'Administration', signOut: 'Sign out', direct: 'Direct booking enabled' },
+  el: { signInNav: 'Συνδεση', signInGoogle: 'Σύνδεση με Google', perks: 'Τα μαθήματά σας, αλλαγές ώρας και εβδομαδιαία μαθήματα σε ένα σημείο.', signIn: 'Σύνδεση', account: 'Λογαριασμός', mine: 'Τα μαθήματά μου', calendar: 'Ημερολόγιο', admin: 'Διαχείριση', signOut: 'Αποσύνδεση', direct: 'Άμεση κράτηση ενεργή' },
+  en: { signInNav: 'Sign in', signInGoogle: 'Sign in with Google', perks: 'Your lessons, time changes and weekly lessons in one place.', signIn: 'Sign in', account: 'Account', mine: 'My lessons', calendar: 'Calendar', admin: 'Administration', signOut: 'Sign out', direct: 'Direct booking enabled' },
 };
+
+// Η σελίδα σύνδεσης θυμάται από πού ήρθε ο χρήστης (εκτός αν ήρθε από την ίδια)
+const loginHref = (path) => (path && path !== ROUTES.LOGIN && path !== ROUTES.HOME
+  ? `${ROUTES.LOGIN}?next=${encodeURIComponent(path)}` : ROUTES.LOGIN);
 
 /* Μικρό εικονίδιο λογαριασμού στη γραμμή πλοήγησης.
    Χωρίς σύνδεση: οδηγεί στη σελίδα σύνδεσης. Με σύνδεση: μενού με τα βασικά και αποσύνδεση. */
@@ -18,13 +22,16 @@ const AccountMenu = () => {
   const t = TEXT[language === 'en' ? 'en' : 'el'];
   const { ready, user, profile, isAdmin, canBookDirect, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const location = useLocation();
 
   if (!accountEnabled || !ready) return null;
 
+  // Χωρίς σύνδεση: καθαρό κουμπί με κείμενο, που γυρίζει τον χρήστη στη σελίδα όπου ήταν
   if (!user) {
     return (
-      <Link to={ROUTES.LOGIN} className="nav__account" aria-label={t.signIn} title={t.signIn}>
-        <User size={17} />
+      <Link to={loginHref(location.pathname)} className="nav__signin">
+        <User size={15} />
+        <span>{t.signInNav}</span>
       </Link>
     );
   }
@@ -62,9 +69,15 @@ export const AccountMobile = ({ onNavigate }) => {
   const { language } = useLanguage();
   const t = TEXT[language === 'en' ? 'en' : 'el'];
   const { ready, user, isAdmin, signOut } = useAuth();
+  const location = useLocation();
   if (!accountEnabled || !ready) return null;
   if (!user) {
-    return <Link to={ROUTES.LOGIN} className="mobile-menu__account" onClick={onNavigate}><User size={18} />{t.signIn}</Link>;
+    return (
+      <div className="mobile-menu__signin">
+        <Link to={loginHref(location.pathname)} className="btn-primary" onClick={onNavigate}><User size={18} />{t.signInGoogle}</Link>
+        <p>{t.perks}</p>
+      </div>
+    );
   }
   return (
     <div className="mobile-menu__account-group">

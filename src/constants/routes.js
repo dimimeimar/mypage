@@ -30,22 +30,21 @@ export const NAV_ITEMS = [
       { key: 'schools', path: ROUTES.SERVICES_SCHOOLS, label: 'nav.schools' },
       { key: 'consulting', path: ROUTES.SERVICES_CONSULTING, label: 'nav.consulting' },
       { key: 'repairs', path: ROUTES.SERVICES_REPAIRS, label: 'nav.repairs' },
+      {
+        // Υπομενού μέσα στις Υπηρεσίες (ανοίγει στο πλάι)
+        key: 'more',
+        label: 'nav.more',
+        children: [
+          { key: 'work', path: ROUTES.WORK, label: 'nav.work' },
+          { key: 'exercises', path: ROUTES.EXERCISES, label: 'nav.exercises' },
+          { key: 'play', path: ROUTES.PLAY, label: 'nav.play' },
+        ],
+      },
     ],
   },
   { key: 'about', path: ROUTES.ABOUT, label: 'nav.about' },
   { key: 'contact', path: ROUTES.CONTACT, label: 'nav.contact' },
   { key: 'calendar', path: ROUTES.CALENDAR, label: 'nav.calendar' },
-  {
-    // 'path: null' = ομάδα χωρίς δική της σελίδα (μόνο dropdown)
-    key: 'more',
-    path: null,
-    label: 'nav.more',
-    children: [
-      { key: 'work', path: ROUTES.WORK, label: 'nav.work' },
-      { key: 'exercises', path: ROUTES.EXERCISES, label: 'nav.exercises' },
-      { key: 'play', path: ROUTES.PLAY, label: 'nav.play' },
-    ],
-  }
 ];
 
 // External links

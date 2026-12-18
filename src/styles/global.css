@@ -1319,3 +1319,29 @@ main div[style*="gap: 0.6rem"][style*="grid-template-columns"] > div {
   .theme-switch { right: 0.75rem; bottom: 0.75rem; }
   .theme-switch__btn { height: 2.5rem; }
 }
+
+/* ───────── Σύνδεση στη γραμμή πλοήγησης (χωρίς λογαριασμό) ───────── */
+.nav__signin {
+  display: inline-flex; align-items: center; gap: 0.45rem; margin-left: 0.25rem; padding: 0.5rem 1rem;
+  border: 1px solid var(--color-teal); border-radius: 999px; color: var(--color-teal); background: transparent;
+  font: 600 0.72rem var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.nav__signin:hover, .nav__signin:focus-visible { background: var(--color-teal); color: var(--color-on-accent, #fff); }
+.mobile-menu__signin { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; margin-top: 1.25rem; max-width: 18rem; text-align: center; }
+.mobile-menu__signin .btn-primary { display: inline-flex; align-items: center; gap: 0.6rem; }
+.mobile-menu__signin p { margin: 0; font-size: 0.85rem; color: var(--color-text-muted); }
+
+/* ───────── Υπομενού μέσα σε dropdown («Περισσότερα» στις Υπηρεσίες) ───────── */
+.menu-pop__subwrap { position: relative; }
+.menu-pop__item--sub { justify-content: space-between; }
+.menu-pop--side { top: -0.4rem; left: calc(100% + 0.4rem); min-width: 200px; }
+/* «γέφυρα» ώστε το ποντίκι να περνάει στο υπομενού χωρίς να κλείνει */
+.menu-pop--side::before { content: ''; position: absolute; top: 0; bottom: 0; left: -0.6rem; width: 0.6rem; }
+.mobile-menu__nested { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
+.mobile-menu__nested > button {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 1.05rem; color: var(--color-text-muted);
+}
+.mobile-menu__nested > button.is-active { color: var(--color-teal); }
+.mobile-menu__nested-link { font-size: 0.95rem !important; opacity: 0.85; }

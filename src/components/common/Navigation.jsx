@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { NAV_ITEMS, ROUTES } from '../../constants/routes';
 import { getString } from '../../data/strings';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -12,6 +12,7 @@ const Navigation = () => {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null); // desktop: key του ανοιχτού dropdown
   const [mobileExpandedKey, setMobileExpandedKey] = useState(null); // mobile: key του ανοιχτού disclosure
+  const [openSub, setOpenSub] = useState(null); // υπομενού μέσα σε dropdown (π.χ. «Περισσότερα»)
   const location = useLocation();
   const { language } = useLanguage();
 
@@ -35,6 +36,7 @@ const Navigation = () => {
     setMobileMenuOpen(false);
     setMobileExpandedKey(null);
     setOpenDropdown(null);
+    setOpenSub(null);
   }, [location.pathname]);
 
   // Όσο είναι ανοιχτό το mobile menu, η σελίδα από πίσω δεν σκρολάρει
@@ -46,7 +48,7 @@ const Navigation = () => {
   const isActive = (path) => location.pathname === path;
   const isActiveGroup = (item) =>
     item.children
-      ? (item.path && location.pathname.startsWith(item.path)) || item.children.some((c) => isActive(c.path))
+      ? (item.path && location.pathname.startsWith(item.path)) || item.children.some((c) => isActiveGroup(c))
       : isActive(item.path);
   const label = (key) => getString(`nav.${key}`, language);
 
@@ -70,7 +72,7 @@ const Navigation = () => {
                       <div key={item.key} style={{ position: 'relative' }}>
                         <button
                           className={`nav__link${active ? ' is-active' : ''}`}
-                          onClick={() => setOpenDropdown(isOpen ? null : item.key)}
+                          onClick={() => { setOpenDropdown(isOpen ? null : item.key); setOpenSub(null); }}
                           aria-expanded={isOpen}
                         >
                           {label(item.key)}
@@ -80,18 +82,44 @@ const Navigation = () => {
                         {isOpen && (
                           <>
                             <div onClick={() => setOpenDropdown(null)} style={{ position: 'fixed', inset: 0, zIndex: 10 }} />
-                            <div className={`menu-pop${item.key === 'more' ? ' menu-pop--right' : ''}`}>
+                            <div className="menu-pop">
                               {/* Link προς τη landing σελίδα της ομάδας (αν έχει) */}
                               {item.path && (
                                 <Link to={item.path} className={`menu-pop__item menu-pop__item--head${isActive(item.path) ? ' is-active' : ''}`}>
                                   {label(item.key)} - {language === 'el' ? 'Ολες' : 'Overview'}
                                 </Link>
                               )}
-                              {item.children.map((child) => (
+                              {item.children.map((child) => (child.children ? (
+                                <div
+                                  key={child.key}
+                                  className="menu-pop__subwrap"
+                                  onMouseEnter={() => setOpenSub(child.key)}
+                                  onMouseLeave={() => setOpenSub(null)}
+                                >
+                                  <button
+                                    type="button"
+                                    className={`menu-pop__item menu-pop__item--sub${isActiveGroup(child) ? ' is-active' : ''}`}
+                                    aria-expanded={openSub === child.key}
+                                    onClick={() => setOpenSub(openSub === child.key ? null : child.key)}
+                                  >
+                                    {label(child.key)}
+                                    <ChevronRight size={14} />
+                                  </button>
+                                  {openSub === child.key && (
+                                    <div className="menu-pop menu-pop--side">
+                                      {child.children.map((g) => (
+                                        <Link key={g.key} to={g.path} className={`menu-pop__item${isActive(g.path) ? ' is-active' : ''}`}>
+                                          {label(g.key)}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
                                 <Link key={child.key} to={child.path} className={`menu-pop__item${isActive(child.path) ? ' is-active' : ''}`}>
                                   {label(child.key)}
                                 </Link>
-                              ))}
+                              )))}
                             </div>
                           </>
                         )}
@@ -144,11 +172,28 @@ const Navigation = () => {
                           {language === 'el' ? 'Ολες οι Υπηρεσιες' : 'All Services'}
                         </Link>
                       )}
-                      {item.children.map((child) => (
+                      {item.children.map((child) => (child.children ? (
+                        <div key={child.key} className="mobile-menu__nested">
+                          <button
+                            type="button"
+                            className={isActiveGroup(child) ? 'is-active' : ''}
+                            aria-expanded={openSub === child.key}
+                            onClick={() => setOpenSub(openSub === child.key ? null : child.key)}
+                          >
+                            {label(child.key)}
+                            <ChevronDown size={16} style={{ transform: openSub === child.key ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                          </button>
+                          {openSub === child.key && child.children.map((g) => (
+                            <Link key={g.key} to={g.path} className={`mobile-menu__nested-link${isActive(g.path) ? ' is-active' : ''}`}>
+                              {label(g.key)}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
                         <Link key={child.key} to={child.path} className={isActive(child.path) ? 'is-active' : ''}>
                           {label(child.key)}
                         </Link>
-                      ))}
+                      )))}
                     </div>
                   )}
                 </div>
