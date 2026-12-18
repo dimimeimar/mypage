@@ -8,7 +8,7 @@ export const assistantFacts = {
   el: {
     who: [
       'Ο Δημήτρης Μεϊμαρίδης είναι ιδιωτικός καθηγητής Πληροφορικής, Μαθηματικών και Φυσικής στη Θεσσαλονίκη. Διδάσκει και Game Development.',
-      `Έχει ${STATS.YEARS} χρόνια εμπειρίας, ${STATS.STUDENTS} μαθητές και πάνω από ${STATS.SUBJECTS} θεματικές ενότητες.`,
+      `Έχει ${STATS.YEARS} χρόνια εμπειρίας, ${STATS.STUDENTS} μαθητές και ${STATS.SUBJECTS} θεματικές ενότητες.`,
       'Τα μαθήματα γίνονται δια ζώσης στη Θεσσαλονίκη ή online με video call, για μαθητές από όλη την Ελλάδα και το εξωτερικό.',
     ],
     contact: [
@@ -43,7 +43,7 @@ export const assistantFacts = {
   en: {
     who: [
       'Dimitris Meimaridis is a private tutor in Computer Science, Mathematics and Physics in Thessaloniki, Greece. He also teaches Game Development.',
-      `He has ${STATS.YEARS} years of experience, ${STATS.STUDENTS} students and more than ${STATS.SUBJECTS} subject areas.`,
+      `He has ${STATS.YEARS} years of experience, ${STATS.STUDENTS} students and ${STATS.SUBJECTS} subject areas.`,
       'Lessons take place in person in Thessaloniki or online by video call, for students from all over Greece and abroad.',
     ],
     contact: [

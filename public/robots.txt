@@ -1,9 +1,30 @@
+# Όλες οι μηχανές αναζήτησης και τα AI εργαλεία είναι ευπρόσδεκτα.
+# All search engines and AI assistants are welcome to read this site.
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /my-lessons
+Disallow: /login
+
+# AI crawlers (named explicitly so it is clear they are allowed)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Disallow: /admin
+Disallow: /my-lessons
+Disallow: /login
 
 Sitemap: https://meimaridistutor.com/sitemap.xml
 
-# Bilingual tutoring services
-# Computer Science, Physics, Mathematics
+# A short guide to this site for AI tools: https://meimaridistutor.com/llms.txt
+# Private tutoring: Computer Science, Mathematics, Physics, Game Development & AI for kids
 # Thessaloniki & Online | Θεσσαλονίκη & Διαδικτυακά
-# International and Greek students welcome
