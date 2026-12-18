@@ -5,7 +5,6 @@ import { Helmet } from 'react-helmet-async';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
 import 'moment/dist/locale/el';
-import emailjs from '@emailjs/browser';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import '../../styles/calendar.css';
 import '../../styles/admin.css';
@@ -18,7 +17,6 @@ import {
 } from '../../services/bookingService';
 import PageHero from '../common/PageHero';
 import CalToolbar from '../common/CalToolbar';
-import { USE_EMAILJS } from '../../constants/features';
 
 /* «Τα μαθήματά μου»: ο συνδεδεμένος μαθητής βλέπει τα μαθήματά του (και όσα του έκλεισε το admin με το email του),
    ζητάει αλλαγή ώρας πάνω στο ημερολόγιο και ακυρώνει όταν απομένουν ≥48 ώρες. */
@@ -77,7 +75,7 @@ const ChangeModal = ({ lesson, t, onClose, onDone }) => {
     const r = await requestLessonChange(lesson.id, pick, message.trim());
     setSending(false);
     if (!r.success) { setError(t.errors[r.code] || t.errors.generic); return; }
-    onDone(r.moved ? t.movedPending : t.sent, pick, message.trim(), r.moved);
+    onDone(r.moved ? t.movedPending : t.sent);
   };
 
   const fmt = (d) => d.toLocaleString(t.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -168,7 +166,6 @@ const MyLessonsPage = () => {
     const r = await cancelMyLesson(l.id);
     say(r.success ? t.cancelled : t.cancelFailed);
     if (r.success) {
-      notifyAdmin(`Ακύρωση από μαθητή: ${l.student_name}`, 'Ο μαθητής ακύρωσε μάθημα από το «Τα μαθήματά μου».', l.starts_at, l.ends_at, '');
       load();
     }
   };
@@ -179,35 +176,8 @@ const MyLessonsPage = () => {
     load();
   };
 
-  // Email προς τον Δημήτρη με το ίδιο πρότυπο EmailJS που χρησιμοποιούν οι κρατήσεις
-  const notifyAdmin = (subject, intro, startIso, endIso, notes) => {
-    if (!USE_EMAILJS) return; // τα στέλνει πλέον η βάση (send-email)
-    const s = new Date(startIso);
-    emailjs.send(
-      import.meta.env.VITE_EMAILJS_SERVICE_ID,
-      import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-      {
-        title: subject,
-        email_subject: subject,
-        intro,
-        kind: 'change',
-        student_email: user?.email || '-',
-        date: s.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-        time: `${s.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })} - ${new Date(endIso).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })}`,
-        notes: notes || '-',
-      },
-      import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
-    ).catch(() => { /* το αίτημα έχει ήδη αποθηκευτεί· φαίνεται στη διαχείριση */ });
-  };
-
-  const onChanged = (msg, pick, message, moved) => {
-    const l = changing;
-    const end = new Date(pick.getTime() + (new Date(l.ends_at) - new Date(l.starts_at)));
-    notifyAdmin(
-      `${moved ? 'Αλλαγή ώρας σε αίτημα' : 'Αίτημα αλλαγής ώρας'}: ${l.student_name}`,
-      `Από ${new Date(l.starts_at).toLocaleString('el-GR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} σε (η νέα ώρα παρακάτω). ${moved ? '' : 'Αποδοχή ή απόρριψη από τη διαχείριση.'}`,
-      pick.toISOString(), end.toISOString(), message,
-    );
+  // Το email προς τον Δημήτρη το στέλνει η βάση (send-email)
+  const onChanged = (msg) => {
     setChanging(null);
     say(msg);
     load();

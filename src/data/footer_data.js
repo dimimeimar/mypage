@@ -15,6 +15,7 @@ export const footerData = {
       { labelKey: 'contact', path: '/contact' }
     ],
     rightsReserved: 'Με επιφύλαξη παντός δικαιώματος.',
+    city: 'Θεσσαλονίκη',
     locationLine: 'Θεσσαλονίκη, Ελλάδα'
   },
   en: {
@@ -30,6 +31,7 @@ export const footerData = {
       { labelKey: 'contact', path: '/contact' }
     ],
     rightsReserved: 'All rights reserved.',
+    city: 'Thessaloniki',
     locationLine: 'Thessaloniki, Greece'
   }
 };

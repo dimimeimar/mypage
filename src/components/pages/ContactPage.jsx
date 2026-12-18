@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import emailjs from '@emailjs/browser';
 import { useTranslation } from '../../hooks/useTranslation';
 import { CONTACT_INFO, EXTERNAL_LINKS } from '../../constants/routes';
 import { contactData } from '../../data/contact_data';
@@ -7,13 +6,7 @@ import OpenStreetMap from '../common/OpenStreetMap';
 import { Mail, Phone, MapPin, MessageSquare, Send, MessageCircle, Video } from 'lucide-react';
 import PageHero from '../common/PageHero';
 import { supabase } from '../../supabase';
-import { USE_EMAILJS } from '../../constants/features';
 
-// EmailJS - βλ. https://dashboard.emailjs.com. Χρειάζεται VITE_EMAILJS_PUBLIC_KEY στο .env
-// (Επιβεβαίωσε ότι τα ονόματα των μεταβλητών ταιριάζουν με το template σου στο dashboard.)
-const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 const ContactPage = () => {
   const { language } = useTranslation();
@@ -22,7 +15,6 @@ const ContactPage = () => {
   const [status, setStatus] = useState(null); // 'sending' | 'success' | 'error' | null
 
   const d = contactData[language] || contactData.el;
-  const dateLocale = language === 'en' ? 'en-US' : 'el-GR';
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -43,35 +35,15 @@ const ContactPage = () => {
     setErrors({});
     setStatus('sending');
     try {
-      if (!USE_EMAILJS) {
-        // Από το Gmail σου μέσω της function send-email· η «Απάντηση» πάει κατευθείαν στον επισκέπτη
-        const { data, error } = await supabase.functions.invoke('send-email', {
-          body: { kind: 'contact', name: form.name, email: form.email, subject: form.subject, message: form.message },
-        });
-        if (error || !data?.ok) throw error || new Error(data?.error || 'send failed');
-        setStatus('success');
-        setForm({ name: '', email: '', subject: '', message: '' });
-        return;
-      }
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        {
-          title: `${d.form.emailSubjectPrefix} ${form.name}${form.subject ? ' – ' + form.subject : ''}`,
-          email_subject: `Νέο Μήνυμα Επικοινωνίας: ${form.name}${form.subject ? ' – ' + form.subject : ''}`,
-          intro: 'Νέο μήνυμα επικοινωνίας από τη φόρμα του site!',
-          kind: 'contact',
-          student_email: form.email,
-          date: new Date().toLocaleDateString(dateLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-          time: new Date().toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }),
-          notes: form.message,
-        },
-        EMAILJS_PUBLIC_KEY
-      );
+      // Από το Gmail σου μέσω της function send-email· η «Απάντηση» πάει κατευθείαν στον επισκέπτη
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: { kind: 'contact', name: form.name, email: form.email, subject: form.subject, message: form.message },
+      });
+      if (error || !data?.ok) throw error || new Error(data?.error || 'send failed');
       setStatus('success');
       setForm({ name: '', email: '', subject: '', message: '' });
     } catch (err) {
-      console.error('EmailJS error:', err);
+      console.error('Contact form error:', err);
       setStatus('error');
     }
   };

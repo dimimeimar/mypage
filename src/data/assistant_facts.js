@@ -22,9 +22,12 @@ export const assistantFacts = {
       'Στη σελίδα Ημερολόγιο (/calendar) φαίνονται οι ώρες που είναι ήδη κλεισμένες. Μια κενή ώρα μπορεί να ζητηθεί με το κουμπί Νέα κράτηση και ο Δημήτρης επιβεβαιώνει το αίτημα.',
       'Η Ψηφιακή Γραμματεία δεν βλέπει το ημερολόγιο και δεν κλείνει μαθήματα. Για διαθεσιμότητα, το ημερολόγιο (/calendar) ή η επικοινωνία με τον Δημήτρη είναι ο σωστός δρόμος.',
       'Μαθητές που έχουν συμφωνήσει με τον Δημήτρη μπορούν να συνδεθούν στο site και να κλείνουν απευθείας μαθήματα.',
+      'Με σύνδεση μέσω Google (κουμπί Σύνδεση πάνω δεξιά, χωρίς νέο κωδικό) ο μαθητής έχει τη σελίδα Τα μαθήματά μου (/my-lessons): βλέπει τα επόμενα μαθήματά του, ζητά αλλαγή ώρας διαλέγοντας νέα ελεύθερη ώρα και ακυρώνει όταν απομένουν τουλάχιστον 48 ώρες.',
+      'Συνδεδεμένοι μαθητές μπορούν να κλείσουν μάθημα που επαναλαμβάνεται κάθε εβδομάδα, την ίδια μέρα και ώρα, για 1 έως 6 μήνες, από το πεδίο Επανάληψη στη φόρμα κράτησης.',
+      'Μετά από κάθε κράτηση, έγκριση, αλλαγή ή ακύρωση ο μαθητής λαμβάνει email.',
     ],
     pages: [
-      'Σελίδες του site: Αρχική (/), Υπηρεσίες (/services), Μαθήματα (/services/subjects), Σχολές (/services/schools), Συμβουλευτική (/services/consulting), Επισκευές (/services/repairs), Σχετικά με εμένα (/about), Επικοινωνία (/contact), Ημερολόγιο (/calendar), Έργα (/work), Ασκήσεις (/exercises).',
+      'Σελίδες του site: Αρχική (/), Υπηρεσίες (/services), Μαθήματα (/services/subjects), Σχολές (/services/schools), Συμβουλευτική (/services/consulting), Επισκευές (/services/repairs), Σχετικά με εμένα (/about), Επικοινωνία (/contact), Ημερολόγιο (/calendar), Έργα (/work), Ασκήσεις (/exercises), Παιχνίδια (/play), Τα μαθήματά μου (/my-lessons), Σύνδεση (/login).',
     ],
     assistant: [
       'Η Ψηφιακή Γραμματεία είναι βοηθός με τεχνητή νοημοσύνη. Απαντά μόνο με βάση τις πληροφορίες του site και μπορεί να κάνει λάθη, οπότε για κάτι σημαντικό είναι καλό να επιβεβαιώνεται με τον Δημήτρη.',
@@ -47,9 +50,12 @@ export const assistantFacts = {
       'The Calendar page (/calendar) shows the times that are already taken. An empty slot can be requested with the New booking button, and Dimitris confirms the request.',
       'The Digital Assistant cannot see the calendar and does not book lessons. For availability, the calendar (/calendar) or contacting Dimitris is the right way.',
       'Students who have agreed with Dimitris can sign in to the site and book lessons directly.',
+      'With Google sign-in (Sign in button at the top right, no new password) a student gets the My lessons page (/my-lessons): upcoming lessons, time-change requests by picking a new free slot, and cancellation when at least 48 hours remain.',
+      'Signed-in students can book a lesson that repeats every week, same day and time, for 1 to 6 months, from the Repeat field in the booking form.',
+      'After every booking, approval, change or cancellation the student receives an email.',
     ],
     pages: [
-      'Site pages: Home (/), Services (/services), Lessons (/services/subjects), Schools (/services/schools), Consulting (/services/consulting), Repairs (/services/repairs), About (/about), Contact (/contact), Calendar (/calendar), Work (/work), Exercises (/exercises).',
+      'Site pages: Home (/), Services (/services), Lessons (/services/subjects), Schools (/services/schools), Consulting (/services/consulting), Repairs (/services/repairs), About (/about), Contact (/contact), Calendar (/calendar), Work (/work), Exercises (/exercises), Play (/play), My lessons (/my-lessons), Sign in (/login).',
     ],
     assistant: [
       'The Digital Assistant is an AI helper. It answers only from the information on this site and can make mistakes, so anything important is worth confirming with Dimitris.',

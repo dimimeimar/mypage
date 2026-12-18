@@ -31,11 +31,11 @@ const WorkPage = () => {
                       {p.url && <ArrowUpRight size={18} aria-label={d.visit} />}
                       {p.year && <span className="work-card__year">{p.year}</span>}
                     </div>
-                    <h3 className="work-card__name">{p.name}</h3>
+                    <h3 className="work-card__name">{lang === 'en' && p.nameEn ? p.nameEn : p.name}</h3>
                     <p className="work-card__desc">{p[lang]}</p>
                     {p.tech.length > 0 && (
                       <ul className="work-card__tech">
-                        {p.tech.map((tech) => <li key={tech}>{tech}</li>)}
+                        {(lang === 'en' && p.techEn ? p.techEn : p.tech).map((tech) => <li key={tech}>{tech}</li>)}
                       </ul>
                     )}
                   </Tag>

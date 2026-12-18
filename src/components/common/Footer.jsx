@@ -61,7 +61,7 @@ const Footer = () => {
           <div>
             <h4>{d.contactTitle}</h4>
             <ul>
-              <li><MapPin size={14} /><span>{CONTACT_INFO.LOCATION}</span></li>
+              <li><MapPin size={14} /><span>{d.city}</span></li>
               <li><Mail size={14} /><a href={`mailto:${CONTACT_INFO.EMAIL}`}>{CONTACT_INFO.EMAIL}</a></li>
               <li><Phone size={14} /><a href={`tel:${CONTACT_INFO.PHONE}`}>{CONTACT_INFO.PHONE}</a></li>
             </ul>

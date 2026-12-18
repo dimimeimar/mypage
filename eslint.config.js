@@ -23,7 +23,13 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Κεφαλαίο όνομα = component (π.χ. { icon: Icon }), το χρησιμοποιεί το JSX
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
     },
+  },
+  {
+    // Τα contexts εξάγουν και το hook τους (useAuth κ.λπ.): σκόπιμο, δεν επηρεάζει το build
+    files: ['src/contexts/**/*.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

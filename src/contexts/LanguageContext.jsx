@@ -12,7 +12,7 @@ export const useLanguage = () => {
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState('en'); // Default to English
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
 
   useEffect(() => {
     const detectLanguage = async () => {
@@ -50,7 +50,7 @@ export const LanguageProvider = ({ children }) => {
           detectedLang = 'el';
         }
 
-      } catch (error) {
+      } catch {
         console.log('IP detection failed, falling back to browser language');
 
         // 3. Fallback to browser language only if IP detection fails

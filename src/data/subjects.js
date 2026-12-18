@@ -200,6 +200,7 @@ export const subjectsData = {
             'Microsoft Word (ECDL, ECDL Advanced)',
             'Microsoft Excel (ECDL, ECDL Advanced)',
             'Microsoft Access (ECDL, ECDL Advanced)',
+            'Microsoft PowerPoint',
             'Windows',
             'Βασικές Γνώσεις Η/Υ (ECDL)'
           ]

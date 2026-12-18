@@ -5,7 +5,7 @@ export const privacyData = {
   el: {
     title: 'Πολιτική Απορρήτου',
     subtitle: 'Ποια στοιχεία συλλέγονται, γιατί και πώς μπορείτε να ζητήσετε διαγραφή τους.',
-    updated: 'Τελευταία ενημέρωση: Νοέμβριος 2026',
+    updated: 'Τελευταία ενημέρωση: Δεκέμβριος 2026',
     sections: [
       {
         title: 'Ποιος είμαι',
@@ -16,7 +16,7 @@ export const privacyData = {
         items: [
           'Φόρμα κράτησης: όνομα ή τίτλος κράτησης, email, σημειώσεις και η ώρα του μαθήματος που ζητάτε.',
           'Φόρμα επικοινωνίας: τα στοιχεία που συμπληρώνετε στο μήνυμά σας.',
-          'Σύνδεση με Google (προαιρετική, μόνο για μαθητές με άμεση κράτηση): το email και το όνομα του λογαριασμού σας Google. Ο κωδικός σας δεν φτάνει ποτέ σε εμένα.',
+          'Σύνδεση με Google (προαιρετική): το email και το όνομα του λογαριασμού σας Google, ώστε να βλέπετε τα μαθήματά σας, να ζητάτε αλλαγή ώρας και να κλείνετε εβδομαδιαία μαθήματα. Ο κωδικός σας δεν φτάνει ποτέ σε εμένα.',
           'Στατιστικά επισκεψιμότητας (Google Analytics μέσω Firebase): ανώνυμα στοιχεία χρήσης της σελίδας.',
         ],
       },
@@ -33,7 +33,7 @@ export const privacyData = {
         items: [
           'Supabase: βάση δεδομένων και σύνδεση χρηστών, όπου αποθηκεύονται οι κρατήσεις.',
           'Google Calendar: τα εγκεκριμένα μαθήματα περνούν στο ημερολόγιό μου.',
-          'EmailJS: αποστολή ειδοποίησης προς εμένα όταν υποβάλλεται αίτημα ή μήνυμα.',
+          'Gmail (Google): τα email για τις κρατήσεις (επιβεβαιώσεις, αλλαγές, ακυρώσεις) και τα μηνύματα της φόρμας επικοινωνίας στέλνονται από τον λογαριασμό μου στο Gmail.',
           'Google Gemini API: η «Ψηφιακή Γραμματεία» στέλνει την ερώτησή σας (όχι άλλα στοιχεία) στο Gemini για να παραχθεί η απάντηση. Οι ερωτήσεις αποθηκεύονται στη βάση χωρίς όνομα ή IP, για βελτίωση του βοηθού. Μην γράφετε προσωπικά στοιχεία στη συνομιλία.',
           'Google (Firebase Hosting και Analytics, Google Fonts) και YouTube (ενσωματωμένο βίντεο): φιλοξενία, στατιστικά και γραμματοσειρές.',
         ],
@@ -54,7 +54,7 @@ export const privacyData = {
   en: {
     title: 'Privacy Policy',
     subtitle: 'What data is collected, why, and how to ask for it to be deleted.',
-    updated: 'Last updated: November 2026',
+    updated: 'Last updated: December 2026',
     sections: [
       {
         title: 'Who I am',
@@ -65,7 +65,7 @@ export const privacyData = {
         items: [
           'Booking form: your name or booking title, email, notes, and the lesson time you request.',
           'Contact form: whatever you write in your message.',
-          'Sign in with Google (optional, only for students with direct booking): the email and name of your Google account. I never receive your password.',
+          'Sign in with Google (optional): the email and name of your Google account, so you can see your lessons, ask to change a time and book weekly lessons. I never receive your password.',
           'Visit statistics (Google Analytics through Firebase): anonymous usage data about the pages.',
         ],
       },
@@ -82,7 +82,7 @@ export const privacyData = {
         items: [
           'Supabase: the database and user sign-in, where bookings are stored.',
           'Google Calendar: accepted lessons are added to my calendar.',
-          'EmailJS: sends me a notification when a request or message is submitted.',
+          'Gmail (Google): booking emails (confirmations, changes, cancellations) and contact form messages are sent from my Gmail account.',
           'Google Gemini API: the Digital Assistant sends your question (and nothing else about you) to Gemini to generate the answer. Questions are stored in the database without name or IP, to improve the assistant. Please do not enter personal data in the chat.',
           'Google (Firebase Hosting and Analytics, Google Fonts) and YouTube (embedded video): hosting, statistics and fonts.',
         ],

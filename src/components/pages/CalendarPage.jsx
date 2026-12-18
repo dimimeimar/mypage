@@ -4,7 +4,6 @@ import moment from 'moment';
 // Το 'moment/dist/locale/el' (και όχι 'moment/locale/el') ώστε τα ελληνικά να φορτώνουν στο ίδιο
 // αντίγραφο του moment που χρησιμοποιεί το Vite - αλλιώς μέρες και μήνες βγαίνουν στα αγγλικά.
 import 'moment/dist/locale/el';
-import emailjs from '@emailjs/browser';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import '../../styles/calendar.css';
 import {
@@ -23,7 +22,7 @@ import CalToolbar from '../common/CalToolbar';
 import { Link } from 'react-router-dom';
 import { fetchBusy, createBookingRequest, bookSeries, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
 import RecentBookingBar from '../common/RecentBookingBar';
-import { accountEnabled, USE_EMAILJS } from '../../constants/features';
+import { accountEnabled } from '../../constants/features';
 import { ROUTES } from '../../constants/routes';
 import { useTranslation } from '../../hooks/useTranslation';
 import { calendarData, STATUS_COLORS } from '../../data/calendar_data';
@@ -152,22 +151,6 @@ const CalendarPage = () => {
             if (r.closed) dropRecent();
             return;
         }
-        // Ενημέρωση email προς εμένα: πλέον τη στέλνει η βάση (send-email). Το EmailJS μένει μόνο ως εφεδρεία.
-        if (USE_EMAILJS) emailjs.send(
-            import.meta.env.VITE_EMAILJS_SERVICE_ID,
-            import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-            {
-                title: recent.title,
-                email_subject: `Ακύρωση κράτησης: ${recent.title}`,
-                intro: 'Ο μαθητής ακύρωσε την κράτηση που μόλις έκανε.',
-                kind: 'cancel',
-                student_email: user?.email || '-',
-                date: new Date(recent.startIso).toLocaleDateString(t.booking.dateLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-                time: `${new Date(recent.startIso).toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })} - ${new Date(recent.endIso).toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })}`,
-                notes: 'Ακυρώθηκε μέσα στο παράθυρο μετανοίας.'
-            },
-            import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-        );
         setEvents((prev) => prev.filter((e) => e.id !== recent.id));
         dropRecent();
         setReloadKey((k) => k + 1);
@@ -303,22 +286,6 @@ const CalendarPage = () => {
                 throw new Error('Failed to create booking request');
             }
 
-            // Τα email τα στέλνει πλέον η βάση (send-email). Το EmailJS μένει μόνο ως εφεδρεία.
-            if (USE_EMAILJS) emailjs.send(
-                import.meta.env.VITE_EMAILJS_SERVICE_ID,
-                import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-                {
-                    title: bookingData.title,
-                    email_subject: `${direct ? 'Νέα Άμεση Κράτηση' : 'Νέο Αίτημα Κράτησης'}: ${bookingData.title}`,
-                    intro: direct ? 'Νέα άμεση κράτηση μαθήματος (επιβεβαιώθηκε αυτόματα)!' : 'Νέο αίτημα κράτησης μαθήματος!',
-                    kind: direct ? 'direct' : 'request',
-                    student_email: bookingData.studentEmail,
-                    date: bookingData.startTime.toLocaleDateString(t.booking.dateLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-                    time: `${bookingData.startTime.toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })} - ${bookingData.endTime.toLocaleTimeString(t.booking.dateLocale, { hour: '2-digit', minute: '2-digit' })}`,
-                    notes: `${direct ? '[ΑΜΕΣΗ ΚΡΑΤΗΣΗ] ' : ''}${bookingData.notes || t.emailNotesFallback}`
-                },
-                import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-            );
 
             const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
             setRecent(saveRecent({
