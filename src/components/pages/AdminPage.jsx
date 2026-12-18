@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ROUTES } from '../../constants/routes';
 import PageHero from '../common/PageHero';
 import AdminCalendar from '../admin/AdminCalendar';
+import MonthlyReport from '../admin/MonthlyReport';
 import { ChangeItem } from '../admin/ChangeRequests';
 import { fetchPendingChanges } from '../admin/changeApi';
 import { fmt, fmtTime, errText } from '../admin/adminUtils';
@@ -26,6 +27,7 @@ const TABS = [
   ['assistant', 'Γραμματεία'],
   ['whitelist', 'Whitelist'],
   ['bulk', 'Μαζική ακύρωση'],
+  ['report', 'Μηνιαία αναφορά'],
   ['stats', 'Στατιστικά'],
 ];
 
@@ -704,7 +706,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, report: MonthlyReport, stats: Stats }[tab];
 
   return (
     <div>

@@ -280,3 +280,44 @@
 .btn-google:focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
 .btn-google:disabled { opacity: 0.7; cursor: wait; }
 .login-note { margin: 0.9rem 0 0; font-size: 0.8rem; color: var(--color-text-muted); text-align: center; }
+
+/* ───────── Μηνιαία αναφορά ───────── */
+.rep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1.25rem; }
+.rep-month { display: flex; align-items: center; gap: 0.5rem; }
+.rep-month button { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 1px solid var(--color-border); border-radius: 50%; background: transparent; color: var(--color-text); cursor: pointer; }
+.rep-month button:hover, .rep-month button:focus-visible { border-color: var(--color-teal); }
+.rep-month strong { min-width: 9.5rem; text-align: center; font: 400 1.35rem var(--font-display); }
+.rep-month input[type="month"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rep-default { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.rep-csv { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; text-transform: none; letter-spacing: 0.02em; }
+.rep-rate { width: 5rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--field-bg); color: var(--field-fg); font: 0.92rem var(--font-body); text-align: right; }
+.rep-rate:focus { outline: 2px solid var(--color-teal); outline-offset: 1px; }
+.rep-chips { margin: 1.1rem 0 0; }
+.rep-empty { margin-top: 1.5rem; }
+.rep-table-wrap { margin-top: 1.25rem; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.rep-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.rep-table th, .rep-table td { padding: 0.7rem 0.9rem; text-align: right; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.rep-table th:first-child, .rep-table td:first-child { text-align: left; white-space: normal; }
+.rep-table th { font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
+.rep-table tfoot td { font-weight: 700; border-bottom: 0; }
+.rep-table tr.is-open td { border-bottom-color: transparent; }
+.rep-name { display: flex; flex-direction: column; padding: 0; background: none; border: 0; color: var(--color-text); font: 600 0.92rem var(--font-body); text-align: left; cursor: pointer; }
+.rep-name small { font-weight: 400; font-size: 0.78rem; color: var(--color-text-muted); }
+.rep-name:hover, .rep-name:focus-visible { color: var(--color-teal); }
+.rep-detail td { padding-top: 0; text-align: left; }
+.rep-detail ul { list-style: none; margin: 0; padding: 0 0 0 0.8rem; border-left: 2px solid var(--color-teal); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.rep-detail li { display: flex; gap: 1rem; }
+.rep-detail em { font-style: normal; color: #b07a12; }
+.rep-help { margin-top: 1rem; font-size: 0.8rem; line-height: 1.6; max-width: 46rem; }
+@media (max-width: 640px) {
+  .rep-csv { margin-left: 0; }
+  .rep-table th, .rep-table td { padding: 0.6rem 0.55rem; }
+}
+.rep-month { position: relative; }
+.rep-month .rep-month__label { width: auto; height: auto; border: 0; border-radius: 0; font: inherit; padding: 0 0.25rem; }
+.rep-month .rep-month__label:hover { color: var(--color-teal); }
+@media (max-width: 480px) {
+  .rep-table th:nth-child(2), .rep-table td:nth-child(2) { display: none; }
+  .rep-rate { width: 3.8rem; }
+  .rep-detail td { display: table-cell !important; }
+}
