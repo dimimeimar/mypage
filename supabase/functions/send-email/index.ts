@@ -198,6 +198,33 @@ async function build(kind: string, ref: string): Promise<Mail[]> {
       }
       break;
     }
+    case 'files_to_student': case 'files_from_student': {
+      // ref: <batch_id>:<student_id> (019_student_files.sql, files_done)
+      const [batch, student] = ref.split(':');
+      const { data: files } = await db.from('student_files').select('file_name, size_bytes, note')
+        .eq('batch_id', batch).eq('student_id', student).eq('uploaded', true).order('created_at');
+      const { data: p } = await db.from('profiles').select('email, full_name').eq('id', student).single();
+      if (!files?.length || !p) break;
+      const mb = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+      const items = files.map((f) => `${esc(f.file_name)} <span style="color:#888">(${mb(f.size_bytes)})</span>${f.note ? `<br><span style="color:#555">«${esc(f.note)}»</span>` : ''}`);
+      const name = p.full_name || p.email;
+      if (kind === 'files_to_student') {
+        if (!p.email) break;
+        out.push({
+          to: p.email,
+          subject: files.length > 1 ? `Νέα αρχεία από τον Δημήτρη (${files.length}) / New files` : 'Νέο αρχείο από τον Δημήτρη / New file',
+          html: layout(`<p>Γεια σας ${esc(name)},</p><p>Σας έστειλα ${files.length > 1 ? 'αρχεία' : 'ένα αρχείο'} στο site:</p>${list(items)}${button(`${SITE}/my-lessons#files`, 'Τα αρχεία μου')}`,
+            `<p>I sent you ${files.length > 1 ? 'new files' : 'a new file'} on the site. Sign in and open <a href="${SITE}/my-lessons?lang=en#files">My lessons</a> to download.</p>`),
+        });
+      } else {
+        out.push({
+          to: ADMIN,
+          subject: `Αρχεία από μαθητή: ${name} (${files.length})`,
+          html: layout(`<p><strong>${esc(name)}</strong>${p.email ? ` (${esc(p.email)})` : ''} ανέβασε:</p>${list(items)}${ADMIN_LINK}`),
+        });
+      }
+      break;
+    }
   }
   return out;
 }

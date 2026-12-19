@@ -1,6 +1,37 @@
 // Κείμενα της σελίδας «Τα μαθήματά μου» (/my-lessons)
 export const myLessonsData = {
   el: {
+    // Αρχεία (019_student_files.sql)
+    files: {
+      title: 'Αρχεία',
+      intro: 'Εδώ βρίσκετε ό,τι σας στέλνω (σημειώσεις, ασκήσεις) και ανεβάζετε τις λύσεις ή ό,τι θέλετε να δω.',
+      fromTeacher: 'Από τον Δημήτρη',
+      mine: 'Δικά μου',
+      emptyTeacher: 'Δεν σας έχω στείλει αρχεία ακόμη.',
+      emptyMine: 'Δεν έχετε ανεβάσει αρχεία ακόμη.',
+      drop: 'Σύρετε αρχεία εδώ ή',
+      choose: 'επιλέξτε από τη συσκευή',
+      notePh: 'Σημείωμα για τον Δημήτρη (προαιρετικό), π.χ. «Άσκηση 3, δεν βγαίνει το β»',
+      upload: 'Ανέβασμα',
+      uploading: 'Ανέβασμα',
+      limits: 'Έως 20 MB ανά αρχείο, 150 MB συνολικά, 15 αρχεία την ημέρα. PDF, Word, Excel, PowerPoint, εικόνες, κείμενο, κώδικας, zip.',
+      used: 'Χρησιμοποιείτε',
+      of: 'από',
+      isNew: 'Νέο',
+      download: 'Λήψη',
+      delete: 'Διαγραφή',
+      deleteConfirm: 'Να διαγραφεί το αρχείο;',
+      done: (n) => (n === 1 ? 'Το αρχείο ανέβηκε. Ο Δημήτρης ενημερώθηκε.' : `Ανέβηκαν ${n} αρχεία. Ο Δημήτρης ενημερώθηκε.`),
+      reasons: {
+        file_type: 'αυτός ο τύπος αρχείου δεν επιτρέπεται',
+        file_too_large: 'πάνω από 20 MB',
+        daily_limit: 'φτάσατε τα 15 αρχεία για σήμερα',
+        quota: 'δεν υπάρχει άλλος χώρος (150 MB)',
+        empty: 'το αρχείο είναι άδειο',
+        error: 'κάτι πήγε στραβά, δοκιμάστε ξανά',
+      },
+      loadError: 'Δεν ήταν δυνατή η φόρτωση των αρχείων.',
+    },
     // Συνδρομή ημερολογίου (iCal)
     sub: {
       title: 'Τα μαθήματα στο ημερολόγιό σας',
@@ -74,6 +105,37 @@ export const myLessonsData = {
     calendarMessages: { today: 'Σήμερα', previous: 'Προηγούμενο', next: 'Επόμενο', week: 'Εβδομάδα', day: 'Ημέρα' },
   },
   en: {
+    // Files (019_student_files.sql)
+    files: {
+      title: 'Files',
+      intro: 'Here you find what I send you (notes, exercises) and upload your solutions or anything you want me to see.',
+      fromTeacher: 'From Dimitris',
+      mine: 'My uploads',
+      emptyTeacher: 'I have not sent you any files yet.',
+      emptyMine: 'You have not uploaded any files yet.',
+      drop: 'Drag files here or',
+      choose: 'choose from your device',
+      notePh: 'Note for Dimitris (optional), e.g. “Exercise 3, I am stuck on part b”',
+      upload: 'Upload',
+      uploading: 'Uploading',
+      limits: 'Up to 20 MB per file, 150 MB in total, 15 files per day. PDF, Word, Excel, PowerPoint, images, text, code, zip.',
+      used: 'You are using',
+      of: 'of',
+      isNew: 'New',
+      download: 'Download',
+      delete: 'Delete',
+      deleteConfirm: 'Delete this file?',
+      done: (n) => (n === 1 ? 'File uploaded. Dimitris has been notified.' : `${n} files uploaded. Dimitris has been notified.`),
+      reasons: {
+        file_type: 'this file type is not allowed',
+        file_too_large: 'over 20 MB',
+        daily_limit: 'you reached 15 files for today',
+        quota: 'no space left (150 MB)',
+        empty: 'the file is empty',
+        error: 'something went wrong, please try again',
+      },
+      loadError: 'The files could not be loaded.',
+    },
     // Calendar subscription (iCal)
     sub: {
       title: 'Your lessons in your calendar',

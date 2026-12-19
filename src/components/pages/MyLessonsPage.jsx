@@ -18,6 +18,8 @@ import {
 import PageHero from '../common/PageHero';
 import CalToolbar from '../common/CalToolbar';
 import CalendarSubscribe from '../common/CalendarSubscribe';
+import StudentFiles from '../files/StudentFiles';
+import '../../styles/files.css';
 
 /* «Τα μαθήματά μου»: ο συνδεδεμένος μαθητής βλέπει τα μαθήματά του (και όσα του έκλεισε το admin με το email του),
    ζητάει αλλαγή ώρας πάνω στο ημερολόγιο και ακυρώνει όταν απομένουν ≥48 ώρες. */
@@ -276,6 +278,7 @@ const MyLessonsPage = () => {
               <ul className="my-list">{recent.map((l) => card(l, true))}</ul>
             </>
           )}
+          {!state.loading && state.ok && <StudentFiles t={t.files} language={language} />}
           {!state.loading && state.ok && <CalendarSubscribe t={t.sub} language={language} />}
         </div>
       </section>

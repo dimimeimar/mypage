@@ -31,7 +31,7 @@ export const privacyData = {
       {
         title: 'Με ποιες υπηρεσίες επεξεργάζονται',
         items: [
-          'Supabase: βάση δεδομένων και σύνδεση χρηστών, όπου αποθηκεύονται οι κρατήσεις.',
+          'Supabase: βάση δεδομένων και σύνδεση χρηστών, όπου αποθηκεύονται οι κρατήσεις, τα αρχεία που ανταλλάσσουμε (τα βλέπουν μόνο ο μαθητής και εγώ) και τα προγράμματα του Loona Lab (μόνο με μικρό όνομα, τα βλέπω μόνο εγώ).',
           'Google Calendar: τα εγκεκριμένα μαθήματα περνούν στο ημερολόγιό μου.',
           'Gmail (Google): τα email για τις κρατήσεις (επιβεβαιώσεις, αλλαγές, ακυρώσεις) και τα μηνύματα της φόρμας επικοινωνίας στέλνονται από τον λογαριασμό μου στο Gmail.',
           'Google Gemini API: η «Ψηφιακή Γραμματεία» στέλνει την ερώτησή σας (όχι άλλα στοιχεία) στο Gemini για να παραχθεί η απάντηση. Οι ερωτήσεις αποθηκεύονται στη βάση χωρίς όνομα ή IP, για βελτίωση του βοηθού. Μην γράφετε προσωπικά στοιχεία στη συνομιλία.',
@@ -80,7 +80,7 @@ export const privacyData = {
       {
         title: 'Services that process it',
         items: [
-          'Supabase: the database and user sign-in, where bookings are stored.',
+          'Supabase: the database and user sign-in, where bookings, the files we exchange (visible only to the student and me) and Loona Lab programs (first name only, visible only to me) are stored.',
           'Google Calendar: accepted lessons are added to my calendar.',
           'Gmail (Google): booking emails (confirmations, changes, cancellations) and contact form messages are sent from my Gmail account.',
           'Google Gemini API: the Digital Assistant sends your question (and nothing else about you) to Gemini to generate the answer. Questions are stored in the database without name or IP, to improve the assistant. Please do not enter personal data in the chat.',

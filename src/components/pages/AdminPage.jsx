@@ -8,10 +8,12 @@ import { ROUTES } from '../../constants/routes';
 import PageHero from '../common/PageHero';
 import AdminCalendar from '../admin/AdminCalendar';
 import MonthlyReport from '../admin/MonthlyReport';
+import AdminFiles from '../admin/AdminFiles';
 import { ChangeItem } from '../admin/ChangeRequests';
 import { fetchPendingChanges } from '../admin/changeApi';
 import { fmt, fmtTime, errText } from '../admin/adminUtils';
 import '../../styles/admin.css';
+import '../../styles/files.css';
 
 /* Σελίδα διαχείρισης (μόνο για τον admin). Η πραγματική προστασία είναι οι κανόνες της βάσης (RLS):
    ακόμα κι αν κάποιος ανοίξει αυτή τη σελίδα, δεν μπορεί να διαβάσει ή να αλλάξει τίποτα. */
@@ -31,6 +33,7 @@ const TABS = [
   ['assistant', 'Γραμματεία'],
   ['whitelist', 'Whitelist'],
   ['bulk', 'Μαζική ακύρωση'],
+  ['files', 'Αρχεία'],
   ['report', 'Μηνιαία αναφορά'],
   ['loona', 'Loona'],
   ['stats', 'Στατιστικά'],
@@ -711,7 +714,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, report: MonthlyReport, loona: RobotTab, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, report: MonthlyReport, files: AdminFiles, loona: RobotTab, stats: Stats }[tab];
 
   return (
     <div>
