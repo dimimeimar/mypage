@@ -43,7 +43,7 @@ const BlocklyEditor = ({ lang, state, readOnly = false, onReady, onChange, class
       trashcan: !readOnly,
       sounds: false,
       move: { scrollbars: true, drag: true, wheel: false },
-      zoom: { controls: true, wheel: true, startScale: readOnly ? 0.75 : 0.85, minScale: 0.4, maxScale: 1.6, scaleSpeed: 1.15, pinch: true },
+      zoom: { controls: true, wheel: true, startScale: readOnly ? 0.75 : 0.95, minScale: 0.4, maxScale: 1.6, scaleSpeed: 1.15, pinch: true },
       grid: readOnly ? undefined : { spacing: 24, length: 2, colour: '#dde3ea', snap: false },
     });
     wsRef.current = ws;

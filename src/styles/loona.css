@@ -5,14 +5,17 @@
 .loona-steps li { counter-increment: step; display: flex; align-items: center; gap: 0.5rem; }
 .loona-steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--color-teal); color: #fff; font-weight: 700; font-size: 0.8rem; flex: none; }
 
-.loona-lang { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.9rem; font-size: 0.82rem; color: var(--color-text-muted); }
+.loona-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.8rem; }
+.loona-lang { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--color-text-muted); }
 .loona-lang span { margin-right: 0.3rem; }
 .loona-lang button { padding: 0.3rem 0.8rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-text); font: 600 0.8rem var(--font-body); cursor: pointer; }
 .loona-lang button.is-active { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
 
-.loona-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 1rem; align-items: start; }
+.loona-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1rem; align-items: start; }
+.loona-grid--nosim { grid-template-columns: minmax(0, 1fr); }
+.loona-side[hidden] { display: none; }
 .loona-blockly { width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; background: #f7f9fb; }
-.loona-editor { height: min(78vh, 720px); min-height: 460px; }
+.loona-editor { height: min(80vh, 760px); min-height: 480px; }
 .loona-side { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 5.5rem; }
 
 .loona-sim, .loona-save { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); padding: 0.9rem; }
@@ -45,11 +48,12 @@
 .loona-btn--stop { background: #e5484d; border-color: #e5484d; color: #fff; }
 .loona-btn--big { padding: 0.65rem 1.2rem; font-size: 0.95rem; }
 
-.loona-save { display: flex; flex-direction: column; gap: 0.7rem; }
+.loona-save { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 0.8rem 1rem; margin-top: 1rem; }
+.loona-save .loona-msg, .loona-save .loona-note { grid-column: 1 / -1; }
 .loona-save label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; }
 .loona-save input { padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--field-bg, #fff); color: var(--field-fg, inherit); font: 1rem var(--font-body); }
 .loona-save input:focus { outline: 2px solid var(--color-teal); outline-offset: 1px; }
-.loona-save__row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.loona-save__row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding-bottom: 0.1rem; }
 .loona-msg { margin: 0; padding: 0.6rem 0.8rem; border-radius: var(--radius); font-size: 0.88rem; font-weight: 600; }
 .loona-msg--ok { background: #dff6ee; color: #0b6b53; }
 .loona-msg--err { background: #fde8e8; color: #a12c2f; }
@@ -60,11 +64,11 @@
 
 @media (max-width: 1000px) {
   .loona-grid { grid-template-columns: 1fr; }
-  .loona-side { position: static; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .loona-side { position: static; max-width: 520px; }
   .loona-editor { height: 62vh; min-height: 400px; }
 }
-@media (max-width: 680px) {
-  .loona-side { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+  .loona-save { grid-template-columns: 1fr; }
   .loona-wrap { padding: 1rem 0.75rem 3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -96,3 +100,7 @@
 .robo-text pre { margin: 0; white-space: pre-wrap; font: 0.82rem/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--color-text); max-height: 260px; overflow: auto; }
 @media (max-width: 1200px) { .robo-view__grid { grid-template-columns: 1fr; } }
 @media (max-width: 800px) { .robo { grid-template-columns: 1fr; } .robo-list { max-height: 40vh; } }
+
+/* Η μπάρα κύλισης του μενού με τα blocks έμενε ορατή ως γραμμή όταν το μενού έκλεινε· τα μενού είναι μικρά, δεν τη χρειάζονται */
+.loona-blockly .blocklyFlyoutScrollbar { display: none; }
+.loona-blockly .blocklyScrollbarHandle { fill: #c5ced8; }

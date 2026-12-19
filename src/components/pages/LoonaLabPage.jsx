@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Save, FilePlus2 } from 'lucide-react';
+import { Save, FilePlus2, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { loonaPageData, loonaBlocksText } from '../../data/loona_data';
 import { supabase } from '../../supabase';
@@ -31,12 +31,13 @@ const LoonaLabPage = () => {
   const [msg, setMsg] = useState({ text: '', kind: '' });
   const [busy, setBusy] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
+  const [showSim, setShowSim] = useState(draft.current.showSim !== false);
   const wsRef = useRef(null);
   const getWorkspace = useCallback(() => wsRef.current, []);
 
   useEffect(() => {
-    writeDraft({ program, name, title, blocksLang });
-  }, [program, name, title, blocksLang]);
+    writeDraft({ program, name, title, blocksLang, showSim });
+  }, [program, name, title, blocksLang, showSim]);
 
   const onChange = useCallback((state) => {
     setProgram(state);
@@ -81,16 +82,21 @@ const LoonaLabPage = () => {
           {t.steps.map((s) => <li key={s}>{s}</li>)}
         </ol>
 
-        <div className="loona-lang" role="group" aria-label={t.blocksLang}>
-          <span>{t.blocksLang}</span>
-          {['en', 'el'].map((l) => (
-            <button key={l} type="button" className={blocksLang === l ? 'is-active' : ''} aria-pressed={blocksLang === l} onClick={() => setBlocksLang(l)}>
-              {l === 'en' ? 'English' : 'Ελληνικά'}
-            </button>
-          ))}
+        <div className="loona-toolbar">
+          <div className="loona-lang" role="group" aria-label={t.blocksLang}>
+            <span>{t.blocksLang}</span>
+            {['en', 'el'].map((l) => (
+              <button key={l} type="button" className={blocksLang === l ? 'is-active' : ''} aria-pressed={blocksLang === l} onClick={() => setBlocksLang(l)}>
+                {l === 'en' ? 'English' : 'Ελληνικά'}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="loona-btn loona-simtoggle" aria-expanded={showSim} onClick={() => setShowSim((v) => !v)}>
+            {showSim ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />} {showSim ? t.hideSim : t.showSim}
+          </button>
         </div>
 
-        <div className="loona-grid">
+        <div className={`loona-grid${showSim ? '' : ' loona-grid--nosim'}`}>
           <BlocklyEditor
             key={editorKey}
             lang={blocksLang}
@@ -99,28 +105,29 @@ const LoonaLabPage = () => {
             onReady={(ws) => { wsRef.current = ws; }}
             className="loona-editor"
           />
-          <aside className="loona-side">
+          {/* Η προσομοίωση μένει πάντα στη σελίδα (κρυφή όταν κλείνει), για να μη χάνεται η θέση της Loona */}
+          <aside className="loona-side" hidden={!showSim}>
             <LoonaSim getWorkspace={getWorkspace} t={t} bt={loonaBlocksText[blocksLang]} />
-
-            <div className="loona-save">
-              <label>
-                <span>{t.nameLabel}</span>
-                <input value={name} maxLength={40} placeholder={t.namePh} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
-              </label>
-              <label>
-                <span>{t.titleLabel}</span>
-                <input value={title} maxLength={60} placeholder={t.titlePh} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
-              </label>
-              <div className="loona-save__row">
-                <button type="button" className="loona-btn loona-btn--go loona-btn--big" onClick={save} disabled={busy}>
-                  <Save size={17} /> {busy ? t.saving : t.save}
-                </button>
-                <button type="button" className="loona-btn" onClick={clear}><FilePlus2 size={16} /> {t.clear}</button>
-              </div>
-              {msg.text && <p className={`loona-msg loona-msg--${msg.kind}`} role="status">{msg.text}</p>}
-              <p className="loona-note">{t.privacy} {t.draftNote}</p>
-            </div>
           </aside>
+        </div>
+
+        <div className="loona-save">
+          <label>
+            <span>{t.nameLabel}</span>
+            <input value={name} maxLength={40} placeholder={t.namePh} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
+          </label>
+          <label>
+            <span>{t.titleLabel}</span>
+            <input value={title} maxLength={60} placeholder={t.titlePh} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+          </label>
+          <div className="loona-save__row">
+            <button type="button" className="loona-btn loona-btn--go loona-btn--big" onClick={save} disabled={busy}>
+              <Save size={17} /> {busy ? t.saving : t.save}
+            </button>
+            <button type="button" className="loona-btn" onClick={clear}><FilePlus2 size={16} /> {t.clear}</button>
+          </div>
+          {msg.text && <p className={`loona-msg loona-msg--${msg.kind}`} role="status">{msg.text}</p>}
+          <p className="loona-note">{t.privacy} {t.draftNote}</p>
         </div>
       </section>
     </div>
