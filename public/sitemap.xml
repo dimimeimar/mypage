@@ -34,6 +34,17 @@
     <lastmod>2026-12-18</lastmod>
   </url>
 
+  <!-- Loona Lab -->
+  <url>
+    <loc>https://meimaridistutor.com/services/game-dev/loona</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://meimaridistutor.com/services/game-dev/loona" />
+    <xhtml:link rel="alternate" hreflang="el" href="https://meimaridistutor.com/services/game-dev/loona?lang=el" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://meimaridistutor.com/services/game-dev/loona" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+
   <!-- Μαθήματα -->
   <url>
     <loc>https://meimaridistutor.com/services/subjects</loc>

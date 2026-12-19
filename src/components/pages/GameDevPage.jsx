@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
 import { gameDevData } from '../../data/game_dev_data';
 import { ROUTES } from '../../constants/routes';
 import SEO from '../common/SEO';
@@ -145,6 +146,15 @@ const GameDevPage = () => {
               <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.92rem', color: 'var(--color-text-muted)', lineHeight: 1.75, margin: 0 }}>{item.answer}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* ── LOONA LAB ── */}
+      <section style={{ padding: '3.5rem 0 0' }}>
+        <div className="container" style={{ maxWidth: '700px', margin: '0 auto', textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'clamp(1.6rem, 3vw, 2.1rem)', margin: '0 0 0.8rem' }}>{d.lab.title}</h2>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.95rem', color: 'var(--color-text-muted)', lineHeight: 1.75, margin: '0 0 1.4rem' }}>{d.lab.body}</p>
+          <Link to={ROUTES.LOONA} className="btn-primary">{d.lab.button}</Link>
         </div>
       </section>
 

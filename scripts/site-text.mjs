@@ -8,6 +8,7 @@ export const SOURCES = [
   { file: 'services_data', exp: 'servicesData', url: '/services', title: { el: 'Υπηρεσίες', en: 'Services' } },
   { file: 'subjects', exp: 'subjectsData', url: '/services/subjects', title: { el: 'Μαθήματα', en: 'Lessons' } },
   { file: 'schools_data', exp: 'schoolsData', url: '/services/schools', title: { el: 'Σχολές και εξετάσεις', en: 'Schools and exams' } },
+  { file: 'loona_data', exp: 'loonaPageData', url: '/services/game-dev/loona', title: { el: 'Loona Lab', en: 'Loona Lab' } },
   { file: 'game_dev_data', exp: 'gameDevData', url: '/services/game-dev', title: { el: 'Game Dev & AI για παιδιά', en: 'Game Dev & AI for kids' } },
   { file: 'consulting_data', exp: 'consultingData', url: '/services/consulting', title: { el: 'Συμβουλευτική', en: 'Consulting' } },
   { file: 'repairs_data', exp: 'repairsData', url: '/services/repairs', title: { el: 'Επισκευές', en: 'Repairs' } },

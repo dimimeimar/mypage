@@ -5,6 +5,7 @@ export const ROUTES = {
   SERVICES_SCHOOLS: '/services/schools',
   SERVICES_CONSULTING: '/services/consulting',
   SERVICES_GAMEDEV: '/services/game-dev',
+  LOONA: '/services/game-dev/loona',
   SERVICES_REPAIRS: '/services/repairs',
   SUBJECTS: '/subjects', // παλιό route - διατηρείται μόνο για redirect (SEO/bookmarks)
   ABOUT: '/about',
@@ -28,7 +29,15 @@ export const NAV_ITEMS = [
     label: 'nav.services',
     children: [
       { key: 'subjects', path: ROUTES.SERVICES_SUBJECTS, label: 'nav.subjects' },
-      { key: 'gamedev', path: ROUTES.SERVICES_GAMEDEV, label: 'nav.gamedev' },
+      {
+        // Υπομενού: η σελίδα Game Dev και το Loona Lab των παιδιών
+        key: 'gamedev',
+        label: 'nav.gamedev',
+        children: [
+          { key: 'gamedevPage', path: ROUTES.SERVICES_GAMEDEV, label: 'nav.gamedevPage' },
+          { key: 'loona', path: ROUTES.LOONA, label: 'nav.loona' },
+        ],
+      },
       { key: 'schools', path: ROUTES.SERVICES_SCHOOLS, label: 'nav.schools' },
       { key: 'consulting', path: ROUTES.SERVICES_CONSULTING, label: 'nav.consulting' },
       { key: 'repairs', path: ROUTES.SERVICES_REPAIRS, label: 'nav.repairs' },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -20,6 +20,10 @@ const DAYS = ['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυ�
 const MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαϊ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
 
 
+// Η καρτέλα Loona φορτώνει το Blockly μόνο όταν ανοίξει
+const RobotPrograms = lazy(() => import('../admin/RobotPrograms'));
+const RobotTab = (props) => <Suspense fallback={<p className="adm-muted">Φόρτωση...</p>}><RobotPrograms {...props} /></Suspense>;
+
 const TABS = [
   ['schedule', 'Πρόγραμμα'],
   ['requests', 'Αιτήματα'],
@@ -28,6 +32,7 @@ const TABS = [
   ['whitelist', 'Whitelist'],
   ['bulk', 'Μαζική ακύρωση'],
   ['report', 'Μηνιαία αναφορά'],
+  ['loona', 'Loona'],
   ['stats', 'Στατιστικά'],
 ];
 
@@ -706,7 +711,7 @@ const AdminPage = () => {
     );
   }
 
-  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, report: MonthlyReport, stats: Stats }[tab];
+  const Active = { requests: Requests, schedule: AdminCalendar, users: Users, assistant: Assistant, whitelist: Whitelist, bulk: Bulk, report: MonthlyReport, loona: RobotTab, stats: Stats }[tab];
 
   return (
     <div>

@@ -17,6 +17,7 @@ const PAGES = {
   schools: () => import('./components/pages/SchoolsPage.jsx'),
   consulting: () => import('./components/pages/ConsultingPage.jsx'),
   gamedev: () => import('./components/pages/GameDevPage.jsx'),
+  loona: () => import('./components/pages/LoonaLabPage.jsx'),
   repairs: () => import('./components/pages/RepairsPage.jsx'),
   about: () => import('./components/pages/AboutPage.jsx'),
   contact: () => import('./components/pages/ContactPage.jsx'),
@@ -34,6 +35,7 @@ const SubjectsPage = lazy(PAGES.subjects);
 const SchoolsPage = lazy(PAGES.schools);
 const ConsultingPage = lazy(PAGES.consulting);
 const GameDevPage = lazy(PAGES.gamedev);
+const LoonaLabPage = lazy(PAGES.loona);
 const RepairsPage = lazy(PAGES.repairs);
 const AboutPage = lazy(PAGES.about);
 const ContactPage = lazy(PAGES.contact);
@@ -82,6 +84,7 @@ function App() {
               <Route path={ROUTES.SERVICES_SCHOOLS} element={<SchoolsPage />} />
               <Route path={ROUTES.SERVICES_CONSULTING} element={<ConsultingPage />} />
               <Route path={ROUTES.SERVICES_GAMEDEV} element={<GameDevPage />} />
+              <Route path={ROUTES.LOONA} element={<LoonaLabPage />} />
               <Route path={ROUTES.SERVICES_REPAIRS} element={<RepairsPage />} />
               {/* Παλιό route - redirect ώστε να μη χαλάσουν παλιά bookmarks/backlinks */}
               <Route path={ROUTES.SUBJECTS} element={<Navigate to={ROUTES.SERVICES_SUBJECTS} replace />} />

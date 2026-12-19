@@ -67,6 +67,17 @@ export const seoData = {
       description: 'Online game development lessons for kids and teens in Roblox Studio, Unity, Godot and Blender, including how to use AI the right way. 1-to-1, in English or Greek, worldwide.'
     }
   },
+  loona: {
+    path: '/services/game-dev/loona',
+    el: {
+      title: 'Loona Lab | Προγραμματισμός ρομπότ με blocks για παιδιά',
+      description: 'Τα παιδιά του robotics lab φτιάχνουν με blocks πρόγραμμα για το ρομπότ Loona, το δοκιμάζουν στην οθόνη και το αποθηκεύουν για το επόμενο μάθημα.'
+    },
+    en: {
+      title: 'Loona Lab | Block coding for the Loona robot, for kids',
+      description: 'Kids in the robotics lab build a block program for the Loona robot, test it on screen and save it for the next lesson.'
+    }
+  },
   consulting: {
     path: '/services/consulting',
     el: {

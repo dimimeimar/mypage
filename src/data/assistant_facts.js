@@ -19,6 +19,7 @@ export const assistantFacts = {
       'Ο Δημήτρης κάνει μαθήματα Game Development και AI για παιδιά και εφήβους (σελίδα /services/game-dev): Roblox Studio με Luau, Unity με C#, Godot με GDScript, 3D σχεδιασμό με Blender και σωστή χρήση εργαλείων AI για κώδικα, εικόνες και 3D μοντέλα.',
       'Ηλικίες για game development: συνήθως από 8 ετών με Roblox Studio, από 10-11 με Godot και από 12 με Unity. Δεν χρειάζεται προηγούμενη εμπειρία. Το παιδί δουλεύει πάνω στο δικό του παιχνίδι και στο τέλος το δημοσιεύει.',
       'Τα μαθήματα game development γίνονται online για παιδιά από την Ελλάδα και το εξωτερικό, στα ελληνικά ή στα αγγλικά, και δια ζώσης στη Θεσσαλονίκη. Οι γονείς μπορούν να παρακολουθούν. Χρειάζεται υπολογιστής Windows ή Mac (το Roblox Studio δεν τρέχει σε tablet ή Chromebook) και όλα τα εργαλεία είναι δωρεάν.',
+      'Ο Δημήτρης έχει robotics lab με το ρομπότ Loona. Στη σελίδα Loona Lab (/services/game-dev/loona) τα παιδιά φτιάχνουν με blocks πρόγραμμα για τη Loona, το δοκιμάζουν στην οθόνη και το αποθηκεύουν με το μικρό τους όνομα, χωρίς λογαριασμό, για να το περάσει ο Δημήτρης στο ρομπότ στο μάθημα.',
       'Ο Δημήτρης φτιάχνει και δικά του παιχνίδια σε Unity και Roblox. Μαθήματα game development και vibe coding με AI γίνονται και για ενήλικες.',
     ],
     pricing: [
@@ -54,6 +55,7 @@ export const assistantFacts = {
       'Dimitris teaches Game Development and AI for kids and teens (page /services/game-dev): Roblox Studio with Luau, Unity with C#, Godot with GDScript, 3D design with Blender, and using AI tools properly for code, images and 3D models.',
       'Ages for game development: usually from 8 with Roblox Studio, from 10-11 with Godot and from 12 with Unity. No previous experience is needed. The child works on their own game and publishes it at the end.',
       'Game development lessons are online for children in Greece and abroad (UK, Europe and beyond), in English or Greek, and in person in Thessaloniki. Parents can sit in. A Windows or Mac computer is needed (Roblox Studio does not run on tablets or Chromebooks) and all tools are free.',
+      'Dimitris runs a robotics lab with the Loona robot. On the Loona Lab page (/services/game-dev/loona) kids build a block program for Loona, test it on screen and save it with their first name, no account needed, so Dimitris can run it on the robot in class.',
       'Dimitris makes his own games in Unity and Roblox. Game development and AI "vibe coding" lessons are also available for adults.',
     ],
     pricing: [

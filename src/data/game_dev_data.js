@@ -65,6 +65,11 @@ export const gameDevData = {
       { question: 'Μπορώ να παρακολουθώ ως γονέας;', answer: 'Βεβαίως. Μπορείτε να κάθεστε στο μάθημα, και σας λέω τι κάναμε και πώς προχωρά το παιδί.' },
       { question: 'Είναι ασφαλές για παιδιά;', answer: 'Δουλεύουμε στα εργαλεία δημιουργίας, όχι στο online παιχνίδι με αγνώστους. Οι λογαριασμοί (π.χ. Roblox) ανήκουν στον γονέα, και δεν μοιραζόμαστε προσωπικά στοιχεία μέσα στα παιχνίδια.' },
     ],
+    lab: {
+      title: 'Robotics lab: Loona Lab',
+      body: 'Στο robotics lab τα παιδιά προγραμματίζουν τη Loona, ένα ρομπότ-κουτάβι. Φτιάχνουν το πρόγραμμα με blocks εδώ στο site, το δοκιμάζουν στην οθόνη και το τρέχουμε στο ρομπότ στο μάθημα.',
+      button: 'Άνοιξε το Loona Lab',
+    },
     openNote: {
       title: 'Και για ενήλικες',
       body: 'Αν είστε ενήλικας και θέλετε να φτιάξετε το πρώτο σας παιχνίδι ή να μάθετε να «vibe-code-άρετε» σωστά με AI, τα ίδια μαθήματα γίνονται και για εσάς.',
@@ -134,6 +139,11 @@ export const gameDevData = {
       { question: 'Can I sit in as a parent?', answer: 'Of course. You are welcome to join the lesson, and I keep you updated on what we did and how your child is progressing.' },
       { question: 'Is it safe for children?', answer: 'We work inside the creation tools, not in online play with strangers. Accounts (for example Roblox) belong to the parent, and we never share personal details inside games.' },
     ],
+    lab: {
+      title: 'Robotics lab: Loona Lab',
+      body: 'In the robotics lab kids program Loona, a robot puppy. They build the program with blocks right here on the site, test it on screen, and we run it on the robot in class.',
+      button: 'Open Loona Lab',
+    },
     openNote: {
       title: 'For adults too',
       body: 'If you are an adult who wants to build a first game, or learn to "vibe code" properly with AI, the same lessons are available for you.',
