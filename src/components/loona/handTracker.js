@@ -22,6 +22,9 @@ const loadLib = () => {
   return loading;
 };
 
+// Μόνο ολόκληρο χέρι (21 σημεία). Όταν το χέρι βγαίνει από το κάδρο, το MediaPipe δίνει κάποτε λίστα χωρίς σημεία.
+const whole = (p) => (p?.length === 21 && p.every((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y)) ? p : null);
+
 /* video: στοιχείο <video>. onHand(points | null): σε κάθε καρέ. Επιστρέφει stop(). Σφάλματα: 'camera' ή 'load'. */
 export async function startTracking(video, onHand) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera');
@@ -38,19 +41,40 @@ export async function startTracking(video, onHand) {
     video.srcObject = null;
     try { hands?.close(); } catch { /* έχει ήδη κλείσει */ }
   };
+  /* Προσοχή: αν το onResults πετάξει έστω και ένα σφάλμα, το MediaPipe το κρατά και αποτυγχάνει σε ΚΑΘΕ επόμενο καρέ
+     (η οθόνη «παγώνει»). Γι' αυτό εδώ δεν βγαίνει ποτέ σφάλμα προς τα έξω. */
+  const create = async () => {
+    const h = new window.Hands({ locateFile: (f) => BASE + f });
+    h.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+    h.onResults((r) => {
+      if (stopped) return;
+      try { onHand(whole(r.multiHandLandmarks?.[0])); } catch (e) { console.warn('hands:', e?.message); }
+    });
+    await h.initialize();
+    return h;
+  };
   try {
     video.srcObject = stream;
     await video.play();
     await loadLib();
-    hands = new window.Hands({ locateFile: (f) => BASE + f });
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
-    hands.onResults((r) => { if (!stopped) onHand(r.multiHandLandmarks?.[0] || null); });
-    await hands.initialize();
+    hands = await create();
   } catch (e) { stop(); throw new Error(e?.message === 'camera' ? 'camera' : 'load', { cause: e }); }
+  let fails = 0; let seen = -1;
   const loop = async () => {
     if (stopped) return;
-    if (!document.hidden && video.readyState >= 2) {
-      try { await hands.send({ image: video }); } catch (e) { if (!stopped) console.warn('hands:', e?.message); }
+    // κάθε καρέ της κάμερας μία φορά: η οθόνη τρέχει πιο γρήγορα από την κάμερα και θα δούλευε διπλά χωρίς λόγο
+    if (!document.hidden && video.readyState >= 2 && video.currentTime !== seen) {
+      seen = video.currentTime;
+      try { await hands.send({ image: video }); fails = 0; } catch (e) {
+        fails += 1;
+        if (fails === 1 && !stopped) console.warn('hands:', e?.message);
+        // κόλλησε η αναγνώριση: την ξαναστήνουμε μόνοι μας, χωρίς να κλείσει η κάμερα ή να χαθούν όσα έμαθε
+        if (fails % 10 === 0 && !stopped) {
+          onHand(null);
+          try { const old = hands; hands = await create(); old.close(); } catch { /* θα ξαναδοκιμάσει */ }
+          if (stopped) hands.close();
+        }
+      }
     }
     if (!stopped) requestAnimationFrame(loop);
   };

@@ -30,14 +30,26 @@ const FX = {
   click() { tone(900, 700, 0, 0.05, 'square', 0.05); },
 };
 
+/* Φωνή: ψιλή, σαν μικρού κοριτσιού. Κάθε συσκευή έχει άλλες φωνές και η πρώτη της λίστας είναι συχνά αντρική
+   (David, Στέφανος), οπότε διαλέγουμε: παιδική, μετά γυναικεία της συσκευής, μετά γυναικεία online, τελευταία αντρική. */
+const KID = /\b(ana|maisie|ivy|kid|child|girl)\b/i;
+const HER = /female|zira|aria|jenny|michelle|emma|ava|hazel|susan|sonia|libby|samantha|karen|moira|tessa|fiona|victoria|allison|catherine|heera|melina|athina|google (us english|ελληνικά|greek)|αθηνά|μελίνα/i;
+const HIM = /\bmale\b|david|mark|guy|george|james|ryan|christopher|eric|roger|steffan|andrew|brian|daniel|alex|fred|stefanos|nestoras|στέφανος|νέστορας/i;
+const rate = (v) => (KID.test(v.name) ? 6 : HER.test(v.name) ? 4 : HIM.test(v.name) ? 0 : 2) + (v.localService ? 1 : 0);
+export const pickVoice = (voices, lang) => voices
+  .filter((v) => v.lang.toLowerCase().startsWith(lang))
+  .sort((p, q) => rate(q) - rate(p))[0] || null;
+// οι φωνές φορτώνουν με καθυστέρηση: τις ζητάμε από νωρίς, ώστε η πρώτη κουβέντα να βγει ήδη σωστά
+try { window.speechSynthesis?.getVoices(); } catch { /* χωρίς φωνή */ }
+
 const say = (text) => {
   const s = window.speechSynthesis; if (!s || !text) return;
   s.cancel();
   const u = new SpeechSynthesisUtterance(String(text).slice(0, 120));
   u.lang = /[Ͱ-Ͽἀ-῿]/.test(text) ? 'el-GR' : 'en-US';
-  const v = s.getVoices().find((q) => q.lang.replace('_', '-').startsWith(u.lang.slice(0, 2)));
-  if (v) u.voice = v;
-  u.pitch = 1.7; u.rate = 1.02;
+  const v = pickVoice(s.getVoices(), u.lang.slice(0, 2));
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.pitch = v && KID.test(v.name) ? 1.35 : 2; u.rate = 1.08;
   s.speak(u);
 };
 
