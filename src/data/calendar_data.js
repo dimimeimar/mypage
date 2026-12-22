@@ -35,7 +35,7 @@ export const calendarData = {
     infoBox: {
       title: 'Πώς λειτουργεί;',
       items: [
-        'Κάντε κλικ σε μια κενή θέση για να ξεκινήσετε κράτηση',
+        'Κάντε κλικ σε μια κενή θέση για κράτηση, ή σε μια κλεισμένη για να ειδοποιηθείτε αν ελευθερωθεί',
         'Κάνατε λάθος; Για 15 λεπτά μετακινείτε ή ακυρώνετε την κράτηση που μόλις κάνατε, και χωρίς λογαριασμό',
         'Συνδεδεμένοι: τα δικά σας μαθήματα έχουν άλλο χρώμα. Σύρετέ τα σε νέα ώρα ή πατήστε τα για αλλαγή ή ακύρωση'
       ]
@@ -54,6 +54,11 @@ export const calendarData = {
       dismiss: 'Κλείσιμο'
     },
     signInHint: { text: 'Έχετε ήδη μάθημα; Για να το δείτε και να αλλάξετε ώρα:', link: 'Σύνδεση' },
+    wait: {
+      title: 'Αυτή η ώρα είναι κλεισμένη', body: 'Θέλετε email αν ελευθερωθεί;', email: 'Email', send: 'Ειδοποιήστε με', close: 'Κλείσιμο',
+      done: 'Έγινε. Θα λάβετε ένα email αν ελευθερωθεί αυτή η ώρα.',
+      errors: { bad_email: 'Ελέγξτε το email.', too_soon: 'Η ώρα είναι πολύ κοντά για ειδοποίηση.', slot_free: 'Η ώρα είναι ήδη ελεύθερη. Ανανεώστε τη σελίδα και κλείστε την.', rate_limit: 'Έχετε ήδη ζητήσει πολλές ειδοποιήσεις.', generic: 'Κάτι πήγε στραβά. Δοκιμάστε ξανά.' },
+    },
     mine: {
       label: 'Το μάθημά σας', asked: 'Ζητήσατε αυτή την ώρα', hint: 'Τα δικά σας μαθήματα είναι με μωβ. Σύρετέ τα σε νέα ώρα ή πατήστε τα.',
       hintMobile: 'Τα δικά σας μαθήματα είναι με μωβ. Πατήστε τα για αλλαγή ώρας ή ακύρωση.', alreadyAsked: 'Υπάρχει ήδη αίτημα αλλαγής για αυτό το μάθημα. Με νέο αίτημα αντικαθίσταται το παλιό.',
@@ -155,7 +160,7 @@ export const calendarData = {
     infoBox: {
       title: 'How it works',
       items: [
-        'Click an empty slot to start a booking',
+        'Click an empty slot to book, or a booked one to be told if it becomes free',
         'Made a mistake? For 15 minutes you can move or cancel the booking you just made, even without an account',
         'Signed in: your own lessons have a different colour. Drag them to a new time, or click them to change or cancel'
       ]
@@ -174,6 +179,11 @@ export const calendarData = {
       dismiss: 'Close'
     },
     signInHint: { text: 'Already have a lesson? To see it and change its time:', link: 'Sign in' },
+    wait: {
+      title: 'This time is booked', body: 'Want an email if it becomes free?', email: 'Email', send: 'Notify me', close: 'Close',
+      done: 'Done. You will get one email if this time becomes free.',
+      errors: { bad_email: 'Check the email address.', too_soon: 'This time is too close for an alert.', slot_free: 'This time is already free. Refresh the page and book it.', rate_limit: 'You have already asked for many alerts.', generic: 'Something went wrong. Please try again.' },
+    },
     mine: {
       label: 'Your lesson', asked: 'You asked for this time', hint: 'Your own lessons are purple. Drag them to a new time, or click them.',
       hintMobile: 'Your own lessons are purple. Tap them to change the time or cancel.', alreadyAsked: 'There is already a change request for this lesson. A new one replaces it.',

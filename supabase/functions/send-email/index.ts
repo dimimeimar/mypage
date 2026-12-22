@@ -188,6 +188,37 @@ async function build(kind: string, ref: string): Promise<Mail[]> {
       });
       break;
     }
+    case 'lesson_moved_by_admin': {
+      // ref: <lesson_id>:<παλιά αρχή>:<παλιό τέλος>:<νέα αρχή>:<νέο τέλος> (021, flush_notices)
+      const [id, ...sec] = ref.split(':');
+      const [os, oe, ns, ne] = sec.map((x) => new Date(Number(x) * 1000).toISOString());
+      const { data: l } = await db.from('lessons').select('*').eq('id', id).single(); if (!l?.student_email) break;
+      const from = { starts_at: os, ends_at: oe };
+      const to = { starts_at: ns, ends_at: ne };
+      out.push({
+        to: l.student_email,
+        subject: 'Αλλαγή ώρας μαθήματος / Lesson time changed',
+        html: layout(`<p>Γεια σας ${esc(l.student_name)},</p><p>Το μάθημά σας μεταφέρθηκε:</p>
+          <p>Από: <s>${esc(span(from))}</s><br>Σε: <strong>${esc(span(to))}</strong></p>
+          <p>Αν δεν σας βολεύει, απαντήστε σε αυτό το email ή ζητήστε άλλη ώρα από το site.</p>${MY_LINK_EL}`,
+          `<p>Your lesson was moved from <s>${esc(spanEn(from))}</s> to <strong>${esc(spanEn(to))}</strong> (Greece time). If this does not suit you, reply to this email or ask for another time on the site.</p>`),
+      });
+      break;
+    }
+    case 'slot_free': {
+      // ref: <waitlist_id>:<στιγμή> (021, flush_notices)
+      const { data: w } = await db.from('waitlist').select('*').eq('id', ref.split(':')[0]).single(); if (!w) break;
+      const day = new Date(w.starts_at).toLocaleDateString('en-CA', { timeZone: TZ });
+      out.push({
+        to: w.email,
+        subject: 'Ελευθερώθηκε η ώρα που περιμένατε / A time you wanted is free',
+        html: layout(`<p>Γεια σας,</p><p>Ελευθερώθηκε η ώρα <strong>${esc(span(w))}</strong>.</p>
+          <p>Την παίρνει όποιος την κλείσει πρώτος.</p>${button(`${SITE}/calendar?date=${day}`, 'Κλείστε την ώρα')}
+          <p style="color:#888;font-size:13px">Λάβατε αυτό το email επειδή ζητήσατε ειδοποίηση για αυτή την ώρα. Δεν θα σταλεί άλλο.</p>`,
+          `<p><strong>${esc(spanEn(w))}</strong> (Greece time) is now free. First come, first served: <a href="${SITE}/calendar?lang=en&amp;date=${day}">book it here</a>. You asked for this one-time alert.</p>`),
+      });
+      break;
+    }
     case 'change_requested': case 'change_decided': {
       const { data: c } = await db.from('lesson_changes').select('*, lesson:lessons(*)').eq('id', ref).single();
       if (!c?.lesson) break;

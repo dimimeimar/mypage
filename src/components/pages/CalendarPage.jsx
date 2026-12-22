@@ -26,6 +26,7 @@ import { fetchBusy, createBookingRequest, bookSeries, cancelRecentBooking, moveR
 import RecentBookingBar from '../common/RecentBookingBar';
 import ChangeTimeModal from '../common/ChangeTimeModal';
 import MyLessonModal from '../common/MyLessonModal';
+import WaitlistModal from '../common/WaitlistModal';
 import { myLessonsData } from '../../data/my_lessons_data';
 import { accountEnabled } from '../../constants/features';
 import { ROUTES } from '../../constants/routes';
@@ -74,6 +75,7 @@ const CalendarPage = () => {
     const [mine, setMine] = useState([]);           // τα μαθήματα του συνδεδεμένου μαθητή
     const [opened, setOpened] = useState(null);     // μάθημα που πάτησε
     const [changing, setChanging] = useState(null); // { lesson, pick } στο παράθυρο αλλαγής ώρας
+    const [waiting, setWaiting] = useState(null);   // κλεισμένη ώρα που πάτησε, για ειδοποίηση
     const [toast, setToast] = useState(null);
     const tm = myLessonsData[language] || myLessonsData.el;
     const prefill = useMemo(() => (user ? { email: user.email, name: profile?.full_name || '' } : null), [user, profile]);
@@ -89,7 +91,12 @@ const CalendarPage = () => {
 
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [showBookingModal, setShowBookingModal] = useState(false);
-    const [currentDate, setCurrentDate] = useState(new Date());
+    // ?date=2026-12-29: ο σύνδεσμος του email ανοίγει το ημερολόγιο στη σωστή μέρα
+    const [currentDate, setCurrentDate] = useState(() => {
+        const m = /^\d{4}-\d{2}-\d{2}$/.exec(new URLSearchParams(window.location.search).get('date') || '');
+        const d = m ? new Date(`${m[0]}T12:00:00`) : null;
+        return d && !Number.isNaN(+d) ? d : new Date();
+    });
     const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
     // Σε κινητό ξεκινάμε σε προβολή Ημέρας - πιο ευανάγνωστο σε στενή οθόνη
     const [currentView, setCurrentView] = useState(() => (window.matchMedia(MOBILE_QUERY).matches ? 'day' : 'week'));
@@ -313,8 +320,12 @@ const CalendarPage = () => {
         setShowBookingModal(true);
     };
 
-    // Τα δικά μου ανοίγουν επιλογές (αλλαγή ώρας, ακύρωση)· τα κλεισμένα των άλλων δεν κάνουν τίποτα
-    const handleSelectEvent = (event) => { if (event.lesson) setOpened(event.lesson); };
+    // Τα δικά μου ανοίγουν επιλογές (αλλαγή ώρας, ακύρωση)· τα κλεισμένα, ειδοποίηση αν ελευθερωθούν
+    const handleSelectEvent = (event) => {
+        if (event.lesson) { setOpened(event.lesson); return; }
+        if (event.bookedBy === 'pending_request' || +event.start < Date.now() + 3 * 3600e3) return;
+        setWaiting({ start: event.start, end: event.end });
+    };
 
     const formats = useMemo(() => {
         const range = ({ start, end }, culture, loc) => `${loc.format(start, 'HH:mm', culture)} - ${loc.format(end, 'HH:mm', culture)}`;
@@ -527,6 +538,10 @@ const CalendarPage = () => {
             {opened && (
                 <MyLessonModal lesson={opened} recent={isRecent(opened)} t={tm} tc={t}
                     onChange={() => startChange(opened)} onCancel={() => cancelMine(opened)} onClose={() => setOpened(null)} />
+            )}
+            {waiting && (
+                <WaitlistModal slot={waiting} email={user?.email} t={t.wait} locale={tm.locale}
+                    onClose={() => setWaiting(null)} onDone={(m) => { setWaiting(null); say(m); }} />
             )}
             {changing && (
                 <ChangeTimeModal lesson={changing.lesson} t={tm} initialPick={changing.pick} submit={submitChange}

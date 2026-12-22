@@ -50,6 +50,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
   const [lessons, setLessons] = useState([]);
   const [google, setGoogle] = useState([]);
   const [changes, setChanges] = useState([]);
+  const [waits, setWaits] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [editor, setEditor] = useState(null);
   const [known, setKnown] = useState(new Map());
@@ -67,7 +68,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
 
   const load = useCallback(async () => {
     const { from, to } = winRef.current;
-    const [l, g, ch] = await Promise.all([
+    const [l, g, ch, w] = await Promise.all([
       supabase.from('lessons').select('*')
         .in('status', ['pending', 'booked', 'approved'])
         .lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString())
@@ -75,12 +76,15 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
       supabase.from('external_busy').select('google_event_id, starts_at, ends_at, title')
         .lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString()).limit(2000),
       fetchPendingChanges(),
+      // Ποιοι περιμένουν να ελευθερωθεί μια ώρα (αν λείπει το 021, απλά άδειο)
+      supabase.from('waitlist').select('email, starts_at, ends_at').is('notified_at', null).gt('starts_at', new Date().toISOString()).limit(500),
     ]);
     if (l.error) { notify(errText(l.error), 'err'); return; }
     if (g.error) notify(errText(g.error), 'err');
     setLessons(l.data || []);
     setGoogle(g.data || []);
     setChanges(ch);
+    setWaits(w.data || []);
     setLoaded(true);
   }, [notify]);
 
@@ -150,6 +154,13 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
     ];
   }, [lessons, google, changes]);
 
+  // «⏳ 2» πάνω στην ώρα που περιμένουν άλλοι
+  const waitingFor = (a, b) => waits.filter((w) => new Date(w.starts_at) < b && new Date(w.ends_at) > a).map((w) => w.email);
+  const shown = waits.length === 0 ? events : events.map((ev) => {
+    const n = ev.type === 'change' ? 0 : waitingFor(ev.start, ev.end).length;
+    return n ? { ...ev, note: [`⏳ ${n} σε αναμονή`, ev.note].filter(Boolean).join(' · ') } : ev;
+  });
+
   const eventClass = (ev) => {
     const past = ev.end.getTime() < now ? ' is-past' : '';
     if (ev.type === 'google') return { className: `adm-evbox adm-evbox--google${past}` };
@@ -206,7 +217,8 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
       if (r.error) { notify(errText(r.error), 'err'); return; }
       afterChange('Η αλλαγή αναιρέθηκε.');
     };
-    afterChange(`${l.student_name}: ${fmt(next.starts_at)}`, 'ok', { label: 'Αναίρεση', onClick: undo });
+    const mailed = l.kind === 'lesson' && l.student_email && new Date(l.starts_at) > new Date();
+    afterChange(`${l.student_name}: ${fmt(next.starts_at)}${mailed ? '. Ο μαθητής θα πάρει email σε λίγα λεπτά.' : ''}`, 'ok', { label: 'Αναίρεση', onClick: undo });
   };
 
   const syncNow = async () => {
@@ -267,7 +279,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
         <DnDCalendar
           localizer={localizer}
           culture="el"
-          events={events}
+          events={shown}
           view={view}
           onView={setView}
           views={['month', 'week', 'day', 'agenda']}
@@ -308,6 +320,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
           state={editor}
           known={known}
           googleBusy={google}
+          waiting={editor.mode === 'new' ? [] : waitingFor(new Date((editor.lesson || editor.ext).starts_at), new Date((editor.lesson || editor.ext).ends_at))}
           notify={notify}
           onClose={() => setEditor(null)}
           onChanged={afterChange}

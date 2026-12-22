@@ -12,7 +12,7 @@ const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 240];
 
 const googleDayUrl = (d) => `https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 
-const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) => {
+const LessonEditor = ({ state, known, googleBusy, waiting = [], onClose, onChanged, notify }) => {
   const { mode, lesson, ext } = state;
   const isNew = mode === 'new';
   const start0 = new Date(isNew ? state.start : (lesson || ext).starts_at);
@@ -123,7 +123,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
     if (lesson.gcal_event_id && textChanged && !timeChanged) patch.gcal_synced_start = null;
     const { error } = await supabase.from('lessons').update(patch).eq('id', lesson.id);
     if (error) { notify(errText(error), 'err'); return; }
-    onChanged(extra.status === 'approved' ? 'Εγκρίθηκε. Στέλνεται στο Google Calendar.' : 'Αποθηκεύτηκε.');
+    onChanged(extra.status === 'approved' ? 'Εγκρίθηκε. Στέλνεται στο Google Calendar.' : timeChanged && patch.student_email && patch.kind === 'lesson' && start0 > new Date() ? 'Αποθηκεύτηκε. Ο μαθητής θα πάρει email σε λίγα λεπτά.' : 'Αποθηκεύτηκε.');
   });
 
   const setStatus = (status, question, msg) => run(async () => {
@@ -183,6 +183,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
           <div className="adm-modal__body">
             <p>{fmt(ext.starts_at)} - {new Date(ext.ends_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</p>
             <p className="adm-muted">Αυτό υπάρχει μόνο στο Google Calendar και κλείνει την ώρα στο site. Αλλάζει ή σβήνεται από εκεί, και το site ενημερώνεται μέσα σε 5 λεπτά.</p>
+            {waiting.length > 0 && <p className="adm-muted adm-hint">⏳ Περιμένουν αυτή την ώρα: {waiting.join(', ')}. Αν ελευθερωθεί, παίρνουν email.</p>}
           </div>
           <footer className="adm-modal__foot">
             <a className="btn-outline" href={googleDayUrl(start0)} target="_blank" rel="noreferrer">Άνοιγμα στο Google Calendar</a>
@@ -246,6 +247,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
 
           <label className="adm-field">Σημειώσεις<textarea rows={2} value={f.notes} onChange={set('notes')} /></label>
 
+          {waiting.length > 0 && <p className="adm-muted adm-hint">⏳ Περιμένουν αυτή την ώρα: {waiting.join(', ')}. Αν ελευθερωθεί, παίρνουν email.</p>}
           {!isNew && (
             <p className="adm-muted adm-hint">
               {lesson.gcal_event_id ? 'Υπάρχει στο Google Calendar.' : status === 'approved' ? 'Δεν έχει περάσει ακόμα στο Google Calendar.' : 'Δεν είναι στο Google Calendar μέχρι να εγκριθεί.'}

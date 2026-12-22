@@ -73,6 +73,13 @@ export const moveRecentBooking = async (id, cancelToken, start) => {
   return { success: true, moved: true };
 };
 
+/** Λίστα αναμονής: ένα email αν ελευθερωθεί μια κλεισμένη ώρα (021_move_mail_waitlist.sql). */
+export const joinWaitlist = async (start, end, email) => {
+  const { error } = await supabase.rpc('join_waitlist', { p_start: start.toISOString(), p_end: end.toISOString(), p_email: email });
+  if (!error) return { success: true };
+  return { success: false, code: (/(bad_email|too_soon|slot_free|rate_limit)/.exec(error.message || '') || [])[1] || 'generic' };
+};
+
 export const GRACE_MINUTES = 15; // ίδιο με το recent_window() στο 020
 
 /** Εβδομαδιαία σειρά (μόνο για συνδεδεμένους). Επιστρέφει { success, rows:[{starts_at, ok, reason}], code } */
