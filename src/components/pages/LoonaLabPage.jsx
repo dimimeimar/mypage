@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Save, FilePlus2, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Save, FilePlus2, PanelRightClose, PanelRightOpen, Blocks, Rocket, BrainCircuit, Star, Lightbulb } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { loonaPageData, loonaBlocksText } from '../../data/loona_data';
 import { supabase } from '../../supabase';
 import PageHero from '../common/PageHero';
 import BlocklyEditor from '../loona/BlocklyEditor';
 import LoonaSim from '../loona/LoonaSim';
+import AiTrainer from '../loona/AiTrainer';
+import { MISSIONS } from '../loona/worlds';
 import { usefulBlockCount } from '../loona/loonaBlocks';
 import '../../styles/loona.css';
 
-/* Loona Lab: blocks + προσομοίωση + αποθήκευση με όνομα (χωρίς λογαριασμό).
+/* Loona Lab, τρεις λειτουργίες (?mode=): free (blocks + 3D προσομοίωση), missions (αποστολές με αστέρια), ai (εκπαίδευση AI με την κάμερα).
+   Αποθήκευση με όνομα, χωρίς λογαριασμό.
    Το πρόχειρο μένει στη συσκευή (localStorage), ώστε να μη χάνεται αν κλείσει η σελίδα. */
 
 const DRAFT = 'loona-draft';
@@ -20,12 +24,24 @@ const writeDraft = (d) => {
   try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* ιδιωτική περιήγηση: απλά δεν κρατιέται */ }
 };
 
+const MODES = [{ id: 'free', Icon: Blocks }, { id: 'missions', Icon: Rocket }, { id: 'ai', Icon: BrainCircuit }];
+
 const LoonaLabPage = () => {
   const { language } = useTranslation();
   const t = loonaPageData[language] || loonaPageData.el;
   const draft = useRef(readDraft());
   const [blocksLang, setBlocksLang] = useState(draft.current.blocksLang || language);
-  const [program, setProgram] = useState(draft.current.program || null);
+  // Ένα πρόχειρο για το ελεύθερο παιχνίδι και ένα για κάθε αποστολή
+  const [params, setParams] = useSearchParams();
+  const mode = MODES.some((m) => m.id === params.get('mode')) ? params.get('mode') : 'free';
+  const [mi, setMi] = useState(() => { const n = Number(params.get('m')); return n >= 1 && n <= MISSIONS.length ? n - 1 : draft.current.mi || 0; });
+  const mission = mode === 'missions' ? MISSIONS[mi] : null;
+  const slot = mission ? mission.id : 'free';
+  const [programs, setPrograms] = useState(() => draft.current.programs || { free: draft.current.program || null });
+  const program = programs[slot] || null;
+  const setProgram = useCallback((p) => setPrograms((all) => ({ ...all, [slot]: p })), [slot]);
+  const [stars, setStars] = useState(() => draft.current.stars || {});
+  const [help, setHelp] = useState(false);
   const [name, setName] = useState(draft.current.name || '');
   const [title, setTitle] = useState(draft.current.title || '');
   const [msg, setMsg] = useState({ text: '', kind: '' });
@@ -36,13 +52,17 @@ const LoonaLabPage = () => {
   const getWorkspace = useCallback(() => wsRef.current, []);
 
   useEffect(() => {
-    writeDraft({ program, name, title, blocksLang, showSim });
-  }, [program, name, title, blocksLang, showSim]);
+    writeDraft({ programs, stars, mi, name, title, blocksLang, showSim });
+  }, [programs, stars, mi, name, title, blocksLang, showSim]);
 
   const onChange = useCallback((state) => {
     setProgram(state);
     setMsg((m) => (m.kind === 'ok' ? { text: '', kind: '' } : m));
-  }, []);
+  }, [setProgram]);
+
+  const goMode = (id) => { setParams((p) => { const n = new URLSearchParams(p); if (id === 'free') n.delete('mode'); else n.set('mode', id); n.delete('m'); return n; }, { replace: true, preventScrollReset: true }); setMsg({ text: '', kind: '' }); setHelp(false); };
+  const goMission = (i) => { setMi(i); setHelp(false); setMsg({ text: '', kind: '' }); };
+  const won = useCallback((n) => setStars((s) => ({ ...s, [slot]: Math.max(n, s[slot] || 0) })), [slot]);
 
   const save = async () => {
     const ws = wsRef.current;
@@ -53,7 +73,7 @@ const LoonaLabPage = () => {
     setBusy(true);
     const { error } = await supabase.rpc('save_robot_program', {
       p_name: kid,
-      p_title: title.trim() || null,
+      p_title: (mission ? t.missions[mission.id].title : title.trim()).slice(0, 60) || null,
       p_program: program,
       p_blocks: count,
     });
@@ -78,9 +98,35 @@ const LoonaLabPage = () => {
       <PageHero seo="loona" art="circuit" slim eyebrow={t.hero.eyebrow} title={t.hero.title} subtitle={t.hero.subtitle} />
 
       <section className="loona-wrap">
-        <ol className="loona-steps">
-          {t.steps.map((s) => <li key={s}>{s}</li>)}
-        </ol>
+        <div className="loona-modes" role="tablist">
+          {MODES.map(({ id, Icon }) => (
+            <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? 'is-active' : ''} onClick={() => goMode(id)}><Icon size={19} /> {t.modes[id]}</button>
+          ))}
+        </div>
+
+        {mode === 'ai' ? <AiTrainer t={t} bt={loonaBlocksText[blocksLang]} /> : (<>
+        {mode === 'free' && (
+          <ol className="loona-steps">
+            {t.steps.map((s) => <li key={s}>{s}</li>)}
+          </ol>
+        )}
+        {mission && (
+          <div className="loona-missions">
+            <div className="loona-missions__list" role="group" aria-label={t.missionsTitle}>
+              {MISSIONS.map((m, i) => (
+                <button key={m.id} type="button" className={i === mi ? 'is-active' : ''} aria-pressed={i === mi} onClick={() => goMission(i)} aria-label={`${t.missions[m.id].title}, ${stars[m.id] || 0}/3`}>
+                  <b>{i + 1}</b>
+                  <span>{[1, 2, 3].map((n) => <Star key={n} size={11} className={n <= (stars[m.id] || 0) ? 'is-on' : ''} />)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="loona-missions__goal">
+              <p><strong>{t.missions[mission.id].goal}</strong></p>
+              {help ? <p className="loona-missions__hint">{t.missions[mission.id].hint}</p>
+                : <button type="button" className="loona-btn" onClick={() => setHelp(true)}><Lightbulb size={16} /> {t.hint}</button>}
+            </div>
+          </div>
+        )}
 
         <div className="loona-toolbar">
           <div className="loona-lang" role="group" aria-label={t.blocksLang}>
@@ -98,7 +144,7 @@ const LoonaLabPage = () => {
 
         <div className={`loona-grid${showSim ? '' : ' loona-grid--nosim'}`}>
           <BlocklyEditor
-            key={editorKey}
+            key={`${slot}-${editorKey}`}
             lang={blocksLang}
             state={program}
             onChange={onChange}
@@ -107,7 +153,8 @@ const LoonaLabPage = () => {
           />
           {/* Η προσομοίωση μένει πάντα στη σελίδα (κρυφή όταν κλείνει), για να μη χάνεται η θέση της Loona */}
           <aside className="loona-side" hidden={!showSim}>
-            <LoonaSim getWorkspace={getWorkspace} t={t} bt={loonaBlocksText[blocksLang]} />
+            <LoonaSim getWorkspace={getWorkspace} t={t} bt={loonaBlocksText[blocksLang]} mission={mission}
+              onWin={won} onNext={mission && mi < MISSIONS.length - 1 ? () => goMission(mi + 1) : null} />
           </aside>
         </div>
 
@@ -116,10 +163,10 @@ const LoonaLabPage = () => {
             <span>{t.nameLabel}</span>
             <input value={name} maxLength={40} placeholder={t.namePh} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
           </label>
-          <label>
+          {!mission && <label>
             <span>{t.titleLabel}</span>
             <input value={title} maxLength={60} placeholder={t.titlePh} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
-          </label>
+          </label>}
           <div className="loona-save__row">
             <button type="button" className="loona-btn loona-btn--go loona-btn--big" onClick={save} disabled={busy}>
               <Save size={17} /> {busy ? t.saving : t.save}
@@ -129,6 +176,7 @@ const LoonaLabPage = () => {
           {msg.text && <p className={`loona-msg loona-msg--${msg.kind}`} role="status">{msg.text}</p>}
           <p className="loona-note">{t.privacy} {t.draftNote}</p>
         </div>
+        </>)}
       </section>
     </div>
   );

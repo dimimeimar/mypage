@@ -67,7 +67,7 @@ export const gameDevData = {
     ],
     lab: {
       title: 'Robotics lab: Loona Lab',
-      body: 'Στο robotics lab τα παιδιά προγραμματίζουν τη Loona, ένα ρομπότ-κουτάβι. Φτιάχνουν το πρόγραμμα με blocks εδώ στο site, το δοκιμάζουν στην οθόνη και το τρέχουμε στο ρομπότ στο μάθημα.',
+      body: 'Στο robotics lab τα παιδιά προγραμματίζουν τη Loona, ένα ρομπότ-κουτάβι. Φτιάχνουν το πρόγραμμα με blocks εδώ στο site, το δοκιμάζουν σε 3D προσομοίωση και το τρέχουμε στο ρομπότ στο μάθημα. Διδάσκουν και ένα AI να καταλαβαίνει τα σήματα του χεριού τους.',
       button: 'Άνοιξε το Loona Lab',
     },
     openNote: {
@@ -141,7 +141,7 @@ export const gameDevData = {
     ],
     lab: {
       title: 'Robotics lab: Loona Lab',
-      body: 'In the robotics lab kids program Loona, a robot puppy. They build the program with blocks right here on the site, test it on screen, and we run it on the robot in class.',
+      body: 'In the robotics lab kids program Loona, a robot puppy. They build the program with blocks right here on the site, test it in a 3D simulation, and we run it on the robot in class. They also teach an AI to read their hand signs.',
       button: 'Open Loona Lab',
     },
     openNote: {

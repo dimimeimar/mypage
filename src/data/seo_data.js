@@ -71,11 +71,11 @@ export const seoData = {
     path: '/services/game-dev/loona',
     el: {
       title: 'Loona Lab | Προγραμματισμός ρομπότ με blocks για παιδιά',
-      description: 'Τα παιδιά του robotics lab φτιάχνουν με blocks πρόγραμμα για το ρομπότ Loona, το δοκιμάζουν στην οθόνη και το αποθηκεύουν για το επόμενο μάθημα.'
+      description: 'Προγραμματισμός ρομπότ με blocks σε 3D προσομοίωση, αποστολές με αστέρια και ένα AI που τα παιδιά το διδάσκουν με σήματα του χεριού.'
     },
     en: {
       title: 'Loona Lab | Block coding for the Loona robot, for kids',
-      description: 'Kids in the robotics lab build a block program for the Loona robot, test it on screen and save it for the next lesson.'
+      description: 'Block coding for the Loona robot in a 3D simulation, missions with stars, and an AI that kids teach with their own hand signs.'
     }
   },
   consulting: {

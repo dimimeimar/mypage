@@ -1,5 +1,5 @@
 /* ───────── Loona Lab ───────── */
-.loona-wrap { max-width: 1320px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+.loona-wrap { max-width: 1680px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 
 .loona-steps { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: step; font-size: 0.92rem; color: var(--color-text-muted); }
 .loona-steps li { counter-increment: step; display: flex; align-items: center; gap: 0.5rem; }
@@ -11,7 +11,7 @@
 .loona-lang button { padding: 0.3rem 0.8rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-text); font: 600 0.8rem var(--font-body); cursor: pointer; }
 .loona-lang button.is-active { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
 
-.loona-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1rem; align-items: start; }
+.loona-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 40vw, 680px); gap: 1rem; align-items: start; }
 .loona-grid--nosim { grid-template-columns: minmax(0, 1fr); }
 .loona-side[hidden] { display: none; }
 .loona-blockly { width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; background: #f7f9fb; }
@@ -19,26 +19,16 @@
 .loona-side { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 5.5rem; }
 
 .loona-sim, .loona-save { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); padding: 0.9rem; }
-.loona-sim__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.7rem; }
+.loona-sim__bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
 .loona-sim__bar strong { font: 700 0.95rem var(--font-body); }
 .loona-sim__ctrl { display: flex; gap: 0.4rem; }
-.loona-sim__stage { display: block; width: 100%; height: auto; border-radius: calc(var(--radius) - 2px); background: #f6f9fb; user-select: none; }
 .loona-sim__hint { margin: 0.5rem 0 0.6rem; font-size: 0.78rem; color: var(--color-text-muted); }
 .loona-sim__events { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .loona-sim__events button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.65rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-text); font: 600 0.76rem var(--font-body); cursor: pointer; }
 .loona-sim__events button:hover, .loona-sim__events button:focus-visible { border-color: var(--color-teal); color: var(--color-teal); }
 
-.loona-bot { cursor: pointer; transition: transform 0.38s ease; }
+.loona-bot { cursor: pointer; transition: transform 0.45s ease; }
 .loona-bot__turn { transition: transform 0.36s ease; }
-.loona-bot__turn.is-dance { animation: loona-dance 0.55s ease-in-out 2; }
-.loona-bot__turn.is-nod { animation: loona-nod 0.35s ease-in-out 3; }
-.loona-bot__turn.is-shake { animation: loona-shake 0.3s ease-in-out 3; }
-.loona-bot__turn.is-ears .loona-ear { animation: loona-ear 0.25s ease-in-out 4; transform-box: fill-box; transform-origin: 50% 100%; }
-.loona-bot__turn.is-sit { opacity: 0.75; }
-@keyframes loona-dance { 25% { translate: -5px 0; rotate: -12deg; } 75% { translate: 5px 0; rotate: 12deg; } }
-@keyframes loona-nod { 50% { translate: 0 4px; } }
-@keyframes loona-shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
-@keyframes loona-ear { 50% { rotate: 25deg; } }
 
 .loona-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.5rem 0.85rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: 700 0.85rem var(--font-body); cursor: pointer; }
 .loona-btn:hover:not(:disabled), .loona-btn:focus-visible { border-color: var(--color-teal); }
@@ -64,7 +54,7 @@
 
 @media (max-width: 1000px) {
   .loona-grid { grid-template-columns: 1fr; }
-  .loona-side { position: static; max-width: 520px; }
+  .loona-side { position: static; }
   .loona-editor { height: 62vh; min-height: 400px; }
 }
 @media (max-width: 760px) {
@@ -73,7 +63,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .loona-bot, .loona-bot__turn { transition: none; }
-  .loona-bot__turn[class*='is-'] { animation: none; }
 }
 
 /* ───────── Admin: προγράμματα Loona ───────── */
@@ -104,3 +93,102 @@
 /* Η μπάρα κύλισης του μενού με τα blocks έμενε ορατή ως γραμμή όταν το μενού έκλεινε· τα μενού είναι μικρά, δεν τη χρειάζονται */
 .loona-blockly .blocklyFlyoutScrollbar { display: none; }
 .loona-blockly .blocklyScrollbarHandle { fill: #c5ced8; }
+
+/* ───────── Λειτουργίες ───────── */
+.loona-modes { display: flex; gap: 0.5rem; margin-bottom: 1.1rem; flex-wrap: wrap; }
+.loona-modes button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.25rem; border: 2px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-text); font: 700 1rem var(--font-body); cursor: pointer; }
+.loona-modes button:hover, .loona-modes button:focus-visible { border-color: var(--color-teal); }
+.loona-modes button.is-active { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+
+/* ───────── 3D σκηνή ───────── */
+.loona-stage { position: relative; width: 100%; height: clamp(320px, 60vh, 640px); border-radius: 12px; overflow: hidden; background: #10131f; user-select: none; }
+.loona-stage__gl { position: absolute; inset: 0; }
+.loona-stage2d { position: absolute; inset: 0; width: 100%; height: 100%; }
+.loona-stage__tools { position: absolute; left: 0.6rem; bottom: 0.6rem; display: flex; align-items: center; gap: 0.2rem; padding: 0.25rem; border-radius: 999px; background: rgba(12, 16, 28, 0.72); }
+.loona-stage__tools button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.loona-stage__tools button:hover, .loona-stage__tools button:focus-visible { background: rgba(255, 255, 255, 0.2); }
+.loona-stage__tools button.is-active { background: #12a37f; }
+.loona-stage__tools i { width: 1px; height: 1.2rem; background: rgba(255, 255, 255, 0.3); }
+.loona-stage.is-eyes::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(126, 240, 255, 0.06) 0 1px, transparent 1px 4px), radial-gradient(ellipse at center, transparent 55%, rgba(3, 14, 24, 0.75)); box-shadow: inset 0 0 0 3px rgba(126, 240, 255, 0.45); }
+.loona-bubble { position: absolute; transform: translate(-50%, -100%); max-width: 62%; padding: 0.5rem 0.95rem; border-radius: 16px; background: #fff; color: #141a24; font: 700 0.95rem/1.35 var(--font-body); text-align: center; overflow-wrap: anywhere; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.loona-bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.loona-bubble--flat { left: 50%; top: 20%; }
+.loona-hud { position: absolute; left: 0.7rem; top: 0.7rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(12, 16, 28, 0.72); color: #fff; font: 700 0.95rem var(--font-body); font-variant-numeric: tabular-nums; }
+.loona-hud--right { left: auto; right: 0.7rem; }
+.loona-win { position: absolute; inset: auto 0 0 0; margin: auto; top: 0; width: fit-content; height: fit-content; max-width: 88%; padding: 1.2rem 1.7rem; border-radius: 18px; background: #fff; color: #141a24; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); animation: loona-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 2; }
+.loona-win h3 { margin: 0.3rem 0; font: normal 700 1.5rem var(--font-body); color: inherit; }
+.loona-win p { margin: 0 0 0.9rem; font-size: 0.95rem; color: #4a5565; }
+.loona-win .loona-btn:not(.loona-btn--go) { background: #fff; color: #141a24; border-color: #cdd5de; }
+.loona-win__stars { display: flex; justify-content: center; }
+.loona-win__row { display: flex; justify-content: center; gap: 0.5rem; }
+.loona-win__stars svg { color: #d3dae2; fill: #edf0f3; }
+.loona-win__stars svg.is-on { color: #f5a800; fill: #ffc928; animation: loona-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes loona-pop { from { scale: 0.3; opacity: 0; } }
+
+.loona-worlds { display: flex; gap: 0.3rem; }
+.loona-worlds button { padding: 0.4rem 0.85rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-text); font: 600 0.84rem var(--font-body); cursor: pointer; }
+.loona-worlds button.is-active { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+
+/* το sticky φτιάχνει δικό του επίπεδο και θα κρατούσε την πλήρη οθόνη κάτω από το μενού */
+.loona-side:has(.is-full) { position: static; }
+.app-shell > :has(.loona-sim.is-full) { z-index: 4000 !important; }
+.loona-sim.is-full { position: fixed; inset: 0; z-index: 4000; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.loona-sim.is-full .loona-stage { flex: 1; height: auto; min-height: 0; }
+
+/* ───────── Αποστολές ───────── */
+.loona-missions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; margin-bottom: 1rem; }
+.loona-missions__list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.loona-missions__list button { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; width: 3.5rem; padding: 0.45rem 0; border: 2px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.loona-missions__list button:hover, .loona-missions__list button:focus-visible { border-color: var(--color-teal); }
+.loona-missions__list button.is-active { border-color: var(--color-teal); background: var(--color-teal-pale); }
+.loona-missions__list b { font: 700 1.1rem var(--font-body); }
+.loona-missions__list span { display: flex; }
+.loona-missions__list svg { color: #c3ccd6; }
+.loona-missions__list svg.is-on { color: #f5a800; fill: #ffc928; }
+.loona-missions__goal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; flex: 1; min-width: 260px; }
+.loona-missions__goal p { margin: 0; font-size: 1.02rem; }
+.loona-missions__hint { color: var(--color-text-muted); max-width: 60ch; }
+
+/* ───────── Δίδαξε το AI ───────── */
+.ai-lead { margin: 0 0 1rem; font-size: 1.08rem; max-width: 70ch; }
+.ai-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; align-items: start; }
+.ai-left, .ai-right { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.ai-cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #0b0f1f; }
+.ai-cam video, .ai-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.ai-cam:not(.is-on) video, .ai-cam:not(.is-on) canvas { visibility: hidden; }
+.ai-cam__off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; padding: 1.2rem; text-align: center; color: #dfe9f5; }
+.ai-cam__off svg:first-child { color: #7ef0ff; }
+.ai-cam__off p { margin: 0; max-width: 34ch; color: #ffc9b8; font-weight: 600; }
+.ai-cam__off small { max-width: 38ch; color: #a9b8cc; line-height: 1.5; }
+.ai-cam__x { position: absolute; right: 0.6rem; top: 0.6rem; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 50%; background: rgba(12, 16, 28, 0.72); color: #fff; cursor: pointer; }
+.ai-status { position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); max-width: 92%; padding: 0.45rem 1.1rem; border-radius: 999px; background: rgba(12, 16, 28, 0.8); color: #fff; font: 700 1rem var(--font-body); white-space: nowrap; }
+.ai-count { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 8rem var(--font-body); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); animation: loona-pop 0.3s ease-out; pointer-events: none; }
+.ai-rec { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: rgba(255, 255, 255, 0.25); }
+.ai-rec i { display: block; height: 100%; transition: width 0.15s linear; }
+.ai-teach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.ai-card { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem; border: 2px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.ai-card.is-hot { border-color: var(--c); }
+.ai-card__top { display: flex; align-items: center; gap: 0.45rem; }
+.ai-card__top svg:first-child { color: var(--c); flex: none; }
+.ai-card__top button { margin-left: auto; display: grid; place-items: center; padding: 0.3rem; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; }
+.ai-card__bar { height: 9px; border-radius: 9px; background: var(--color-border); overflow: hidden; }
+.ai-card__bar i { display: block; height: 100%; border-radius: 9px; background: var(--c); transition: width 0.12s linear; }
+.ai-card small { color: var(--color-text-muted); font-size: 0.8rem; }
+.ai-card__teach { justify-content: center; }
+.ai-card__teach:not(:disabled) { background: var(--c); border-color: var(--c); color: #fff; }
+.ai-now { position: absolute; left: 50%; top: 0.7rem; transform: translateX(-50%); padding: 0.4rem 1.2rem; border-radius: 999px; background: rgba(12, 16, 28, 0.72); color: #fff; font: 700 1.05rem var(--font-body); white-space: nowrap; }
+.ai-brain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: center; padding: 0.9rem; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.ai-brain canvas { width: 100%; border-radius: 10px; background: #0b0f1f; }
+.ai-brain h3, .ai-tries h3 { margin: 0 0 0.4rem; font: normal 700 1.05rem var(--font-body); }
+.ai-brain p { margin: 0 0 0.6rem; font-size: 0.9rem; line-height: 1.55; color: var(--color-text-muted); }
+.ai-brain .ai-test { padding: 0.55rem 0.8rem; border-radius: 10px; background: #dff6ee; color: #0b6b53; }
+.ai-brain .ai-test.is-warn { background: #fff0d9; color: #7a4a00; }
+.ai-tries { margin-top: 1.2rem; }
+.ai-tries ol { margin: 0; padding-left: 1.3rem; max-width: 80ch; line-height: 1.65; }
+@media (max-width: 1000px) { .ai-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .ai-brain { grid-template-columns: minmax(0, 1fr); }
+  .loona-modes button { flex: 1 1 100%; justify-content: center; }
+  .loona-sim__bar { flex-wrap: wrap; }
+  .loona-stage { height: 62vw; min-height: 260px; }
+}
