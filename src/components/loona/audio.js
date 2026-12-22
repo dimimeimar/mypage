@@ -27,6 +27,9 @@ const FX = {
   collect() { notes([880, 1319], 0.085, 'triangle', 0.17); },
   win() { notes([523, 659, 784, 1047, 784, 1047, 1319], 0.12, 'triangle', 0.2); notes([262, 330, 392, 523], 0.21, 'square', 0.04); },
   touch() { tone(620, 980, 0, 0.14, 'sine', 0.12); tone(820, 1240, 0.13, 0.17, 'sine', 0.1); },
+  pop() { tone(420, 1500, 0, 0.09, 'sine', 0.22); tone(1500, 900, 0.07, 0.08, 'triangle', 0.1); },
+  wrong() { tone(300, 190, 0, 0.22, 'square', 0.06); },
+  flip() { tone(700, 350, 0, 0.05, 'triangle', 0.08); },
   click() { tone(900, 700, 0, 0.05, 'square', 0.05); },
 };
 
@@ -42,14 +45,16 @@ export const pickVoice = (voices, lang) => voices
 // οι φωνές φορτώνουν με καθυστέρηση: τις ζητάμε από νωρίς, ώστε η πρώτη κουβέντα να βγει ήδη σωστά
 try { window.speechSynthesis?.getVoices(); } catch { /* χωρίς φωνή */ }
 
-const say = (text) => {
+// data: κείμενο ή { text, rate } (πιο αργά όταν το παιδί πρέπει να καταλάβει αγγλικά)
+const say = (data) => {
+  const text = typeof data === 'object' ? data?.text : data;
   const s = window.speechSynthesis; if (!s || !text) return;
   s.cancel();
   const u = new SpeechSynthesisUtterance(String(text).slice(0, 120));
   u.lang = /[Ͱ-Ͽἀ-῿]/.test(text) ? 'el-GR' : 'en-US';
   const v = pickVoice(s.getVoices(), u.lang.slice(0, 2));
   if (v) { u.voice = v; u.lang = v.lang; }
-  u.pitch = v && KID.test(v.name) ? 1.35 : 2; u.rate = 1.08;
+  u.pitch = v && KID.test(v.name) ? 1.35 : 2; u.rate = data?.rate || 1.08;
   s.speak(u);
 };
 

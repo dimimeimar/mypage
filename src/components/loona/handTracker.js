@@ -25,8 +25,8 @@ const loadLib = () => {
 // Μόνο ολόκληρο χέρι (21 σημεία). Όταν το χέρι βγαίνει από το κάδρο, το MediaPipe δίνει κάποτε λίστα χωρίς σημεία.
 const whole = (p) => (p?.length === 21 && p.every((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y)) ? p : null);
 
-/* video: στοιχείο <video>. onHand(points | null): σε κάθε καρέ. Επιστρέφει stop(). Σφάλματα: 'camera' ή 'load'. */
-export async function startTracking(video, onHand) {
+/* video: στοιχείο <video>. onHand(points | null) σε κάθε καρέ, ή με max > 1 λίστα από χέρια. Επιστρέφει stop(). Σφάλματα: 'camera' ή 'load'. */
+export async function startTracking(video, onHand, max = 1) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera');
   let stream;
   try {
@@ -45,10 +45,10 @@ export async function startTracking(video, onHand) {
      (η οθόνη «παγώνει»). Γι' αυτό εδώ δεν βγαίνει ποτέ σφάλμα προς τα έξω. */
   const create = async () => {
     const h = new window.Hands({ locateFile: (f) => BASE + f });
-    h.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+    h.setOptions({ maxNumHands: max, modelComplexity: 0, minDetectionConfidence: max > 1 ? 0.45 : 0.6, minTrackingConfidence: 0.55 });
     h.onResults((r) => {
       if (stopped) return;
-      try { onHand(whole(r.multiHandLandmarks?.[0])); } catch (e) { console.warn('hands:', e?.message); }
+      try { onHand(max === 1 ? whole(r.multiHandLandmarks?.[0]) : (r.multiHandLandmarks || []).map(whole).filter(Boolean)); } catch (e) { console.warn('hands:', e?.message); }
     });
     await h.initialize();
     return h;
@@ -70,7 +70,7 @@ export async function startTracking(video, onHand) {
         if (fails === 1 && !stopped) console.warn('hands:', e?.message);
         // κόλλησε η αναγνώριση: την ξαναστήνουμε μόνοι μας, χωρίς να κλείσει η κάμερα ή να χαθούν όσα έμαθε
         if (fails % 10 === 0 && !stopped) {
-          onHand(null);
+          onHand(max === 1 ? null : []);
           try { const old = hands; hands = await create(); old.close(); } catch { /* θα ξαναδοκιμάσει */ }
           if (stopped) hands.close();
         }

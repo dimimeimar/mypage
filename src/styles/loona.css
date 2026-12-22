@@ -131,7 +131,7 @@
 
 /* το sticky φτιάχνει δικό του επίπεδο και θα κρατούσε την πλήρη οθόνη κάτω από το μενού */
 .loona-side:has(.is-full) { position: static; }
-.app-shell > :has(.loona-sim.is-full) { z-index: 4000 !important; }
+.app-shell > :has(.loona-sim.is-full, .air-grid.is-full) { z-index: 4000 !important; }
 .loona-sim.is-full { position: fixed; inset: 0; z-index: 4000; border: 0; border-radius: 0; display: flex; flex-direction: column; }
 .loona-sim.is-full .loona-stage { flex: 1; height: auto; min-height: 0; }
 
@@ -192,3 +192,106 @@
   .loona-sim__bar { flex-wrap: wrap; }
   .loona-stage { height: 62vw; min-height: 260px; }
 }
+
+/* ───────── Loona Says ───────── */
+.air-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr); gap: 1rem; align-items: start; }
+.air-view { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #0b0f1f; }
+.air-view video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+.air-view canvas { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
+.air-top { position: absolute; inset: 0.8rem 0.8rem auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.7rem; pointer-events: none; }
+.air-score { flex: none; min-width: 3.4rem; padding: 0.35rem 0.8rem; border-radius: 14px; background: #12936b; color: #fff; font: 800 1.9rem/1.2 var(--font-body); text-align: center; font-variant-numeric: tabular-nums; }
+.air-score--round { background: rgba(12, 16, 28, 0.78); font-size: 1.2rem; line-height: 1.9; }
+.air-say { padding: 0.6rem 1.3rem; border-radius: 18px; background: #fff; color: #141a24; font: 800 clamp(1rem, 2.1vw, 1.9rem)/1.25 var(--font-body); text-align: center; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3); }
+.air-say.is-ok { background: #12936b; color: #fff; }
+.air-say.is-bad { background: #b3372a; color: #fff; }
+.air-panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; padding: 1.2rem; background: rgba(10, 14, 28, 0.78); color: #eef4fb; text-align: center; overflow: auto; }
+.air-panel h3 { margin: 0; color: #fff; font: normal 800 2.1rem var(--font-body); }
+.air-panel p { margin: 0; max-width: 62ch; color: #eef4fb; line-height: 1.5; }
+.air-panel [role='alert'] { color: #ffc9b8; font-weight: 600; }
+.air-panel small { max-width: 46ch; color: #b9c7d9; line-height: 1.5; }
+.air-panel .loona-btn:not(.loona-btn--go) { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+.air-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.45rem; }
+.air-pick > span { min-width: 5.2rem; color: #b9c7d9; font-size: 0.9rem; }
+.air-pick button { padding: 0.5rem 1rem; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 999px; background: transparent; color: #fff; font: 700 0.95rem var(--font-body); cursor: pointer; }
+.air-pick button:hover, .air-pick button:focus-visible { border-color: #fff; }
+.air-pick button.is-active { background: #fff; border-color: #fff; color: #141a24; }
+.air-pick button:disabled { opacity: 0.35; cursor: not-allowed; }
+.air-check { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.air-check input { width: 1.1rem; height: 1.1rem; accent-color: #1fb489; }
+.air-final { font-size: 1.3rem; }
+.air-final b { font-size: 2rem; }
+.air-words > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.5rem; }
+.air-words button { padding: 0.4rem 0.9rem; border: 0; border-radius: 999px; background: #fff; color: #141a24; font: 700 1rem var(--font-body); cursor: pointer; }
+.air-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.air-tools { position: absolute; left: 0.7rem; bottom: 1.2rem; display: flex; gap: 0.4rem; }
+.air-tools button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: rgba(12, 16, 28, 0.75); color: #fff; cursor: pointer; }
+.air-tools button:hover, .air-tools button:focus-visible { background: #12936b; }
+.air-side { display: flex; flex-direction: column; gap: 1rem; }
+.air-side .loona-stage, .mind-side .loona-stage { height: clamp(250px, 34vh, 380px); }
+.air-side .is-full .loona-stage, .mind-side .is-full .loona-stage { height: auto; }
+.air-info, .mind-talk, .mind-ask, .mind-brain { padding: 0.9rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.air-info h3, .mind-brain h3 { margin: 0 0 0.4rem; font: normal 700 1rem var(--font-body); }
+.air-info p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--color-text-muted); }
+.air-info .air-sees { margin-bottom: 0.4rem; font-size: 1.05rem; color: var(--color-text); }
+/* Προβολέας: η κάμερα γεμίζει την οθόνη και η Loona μένει στη γωνία */
+.air-grid.is-full { position: fixed; inset: 0; z-index: 4000; display: block; background: #0b0f1f; }
+.air-grid.is-full .air-view { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.air-grid.is-full .air-side { position: absolute; left: 50%; bottom: 1.4rem; width: 16vw; transform: translateX(-50%); }
+.air-grid.is-full .air-info, .air-grid.is-full .loona-bubble, .air-grid.is-full .loona-stage__tools { display: none; }
+.air-grid.is-full .loona-sim { padding: 0; border: 3px solid #fff; border-radius: 18px; overflow: hidden; }
+.air-grid.is-full .loona-stage { height: clamp(110px, 22vh, 240px); }
+.air-grid.is-full .air-view:has(.air-panel) + .air-side { display: none; }
+
+/* ───────── Mind Reader ───────── */
+.mind-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.2rem; margin-bottom: 1rem; }
+.mind-head .ai-lead { margin: 0; }
+.mind-roles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mind-roles button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border: 2px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: 700 0.92rem var(--font-body); cursor: pointer; }
+.mind-roles button.is-active { border-color: var(--color-teal); background: var(--color-teal); color: #fff; }
+.mind-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(320px, 4fr); gap: 1rem; align-items: start; }
+.mind-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.55rem; }
+.mind-card { aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; }
+.mind-card__in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.mind-card.is-out .mind-card__in { transform: rotateY(180deg); }
+.mind-card:hover:not(.is-out) .mind-card__in { transform: translateY(-4px); }
+.mind-card:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; border-radius: 14px; }
+.mind-card__front, .mind-card__back { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.mind-card__front { border: 2px solid var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.mind-card__front i { font: normal clamp(1.6rem, 3vw, 3rem)/1.15 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.mind-card__front b { font: 700 clamp(0.62rem, 0.95vw, 0.95rem) var(--font-body); }
+.mind-card__front small { font-size: clamp(0.55rem, 0.72vw, 0.75rem); color: var(--color-text-muted); }
+.mind-card__back { transform: rotateY(180deg); background: #1d5f60; color: rgba(255, 255, 255, 0.35); font: 800 2rem var(--font-body); }
+.mind-card.is-star .mind-card__front { border-color: #ffb703; background: #fff4d1; color: #141a24; box-shadow: 0 0 0 4px rgba(255, 183, 3, 0.35); }
+.mind-side { display: flex; flex-direction: column; gap: 0.8rem; }
+.mind-talk h3 { margin: 0 0 0.5rem; font: normal 800 1.35rem/1.3 var(--font-body); }
+.mind-talk p { margin: 0 0 0.6rem; line-height: 1.5; }
+.mind-talk ul { margin: 0 0 0.6rem; padding-left: 1.1rem; }
+.mind-talk > small { color: var(--color-text-muted); }
+.mind-again { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; vertical-align: middle; border: 0; border-radius: 50%; background: var(--color-border); color: var(--color-text); cursor: pointer; }
+.mind-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.mind-answers button { padding: 0.75rem; border: 2px solid var(--color-border); border-radius: 14px; background: transparent; color: var(--color-text); font: 700 1.05rem var(--font-body); cursor: pointer; }
+.mind-answers button:last-child:nth-child(3) { grid-column: 1 / -1; padding: 0.5rem; font-size: 0.92rem; }
+.mind-answers .is-yes { border-color: #12806f; background: #12806f; color: #fff; }
+.mind-answers .is-no { border-color: #b3372a; background: #b3372a; color: #fff; }
+.mind-ask p { display: flex; justify-content: space-between; gap: 0.6rem; margin: 0 0 0.6rem; }
+.mind-ask > div { display: flex; flex-wrap: wrap; gap: 0.4rem; max-height: 260px; overflow: auto; }
+.mind-ask button { padding: 0.45rem 0.8rem; border: 1px solid var(--color-border); border-radius: 12px; background: transparent; color: var(--color-text); font: 600 0.9rem var(--font-body); text-align: left; cursor: pointer; }
+.mind-ask button:hover:not(:disabled), .mind-ask button:focus-visible { border-color: var(--color-teal); color: var(--color-teal); }
+.mind-ask button:disabled { opacity: 0.35; text-decoration: line-through; cursor: default; }
+.mind-ask button small { display: block; font-weight: 400; color: var(--color-text-muted); }
+.mind-bar { display: grid; grid-template-columns: 1.8rem 1fr 3rem; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.mind-bar span { font-size: 1.3rem; }
+.mind-bar i { height: 14px; border-radius: 14px; background: var(--color-border); overflow: hidden; }
+.mind-bar i b { display: block; height: 100%; border-radius: 14px; background: var(--color-teal); transition: width 0.5s ease-out; }
+.mind-bar em { font-style: normal; font-weight: 700; font-size: 0.9rem; text-align: right; }
+.mind-brain p { margin: 0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--color-text-muted); }
+@media (max-width: 1000px) { .air-grid, .mind-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .mind-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; }
+  .air-view:has(.air-panel) { aspect-ratio: auto; min-height: 480px; }
+  .air-pick button { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+  .air-score { min-width: 2.4rem; padding: 0.2rem 0.5rem; font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mind-card__in { transition: none; } }
+/* Στο εργαστήριο των παιδιών τα αιωρούμενα κουμπιά έκρυβαν κουμπιά των παιχνιδιών */
+body:has(.loona-page) :is(.theme-switch, .assistant-launcher) { display: none; }

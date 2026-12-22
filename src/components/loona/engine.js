@@ -229,11 +229,21 @@ export function createEngine({ getWorkspace = () => null, emit, fx = () => {}, t
     return true;
   };
 
+  // Αντιδράσεις για τα παιχνίδια που δεν οδηγούν το ρομπότ: πρόσωπο, συννεφάκι, κόλπο
+  let actTimer = 0;
+  const express = ({ trick, ...rest }) => {
+    clearTimeout(actTimer);
+    patch({ ...rest, trick: trick || '' });
+    if (!trick) return;
+    fx('trick', trick);
+    actTimer = setTimeout(() => patch({ trick: '' }), TRICK_MS[trick] || 1000);
+  };
+
   return {
-    load, reset, start, stop, touch, show, command,
+    express, load, reset, start, stop, touch, show, command,
     hear: () => fire('loona_hears'),
     get state() { return st; },
     get world() { return world; },
-    dispose() { clearTimeout(seeingTimer); if (run) { run.stopped = true; run.timers.forEach(clearTimeout); run = null; } },
+    dispose() { clearTimeout(seeingTimer); clearTimeout(actTimer); if (run) { run.stopped = true; run.timers.forEach(clearTimeout); run = null; } },
   };
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Save, FilePlus2, PanelRightClose, PanelRightOpen, Blocks, Rocket, BrainCircuit, Star, Lightbulb } from 'lucide-react';
+import { Save, FilePlus2, PanelRightClose, PanelRightOpen, Blocks, Rocket, BrainCircuit, Hand, WandSparkles, Star, Lightbulb } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { loonaPageData, loonaBlocksText } from '../../data/loona_data';
 import { supabase } from '../../supabase';
@@ -8,11 +8,15 @@ import PageHero from '../common/PageHero';
 import BlocklyEditor from '../loona/BlocklyEditor';
 import LoonaSim from '../loona/LoonaSim';
 import AiTrainer from '../loona/AiTrainer';
+import AirGame from '../loona/AirGame';
+import MindReader from '../loona/MindReader';
+import { loonaGamesData } from '../../data/loona_games_data';
 import { MISSIONS } from '../loona/worlds';
 import { usefulBlockCount } from '../loona/loonaBlocks';
 import '../../styles/loona.css';
 
-/* Loona Lab, τρεις λειτουργίες (?mode=): free (blocks + 3D προσομοίωση), missions (αποστολές με αστέρια), ai (εκπαίδευση AI με την κάμερα).
+/* Loona Lab, πέντε λειτουργίες (?mode=): free (blocks + 3D προσομοίωση), missions (αποστολές με αστέρια), ai (εκπαίδευση AI με την κάμερα),
+   says (αγγλικές εντολές στον αέρα, με την κάμερα) και mind (η Loona μαντεύει ζώα με ερωτήσεις).
    Αποθήκευση με όνομα, χωρίς λογαριασμό.
    Το πρόχειρο μένει στη συσκευή (localStorage), ώστε να μη χάνεται αν κλείσει η σελίδα. */
 
@@ -24,11 +28,12 @@ const writeDraft = (d) => {
   try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* ιδιωτική περιήγηση: απλά δεν κρατιέται */ }
 };
 
-const MODES = [{ id: 'free', Icon: Blocks }, { id: 'missions', Icon: Rocket }, { id: 'ai', Icon: BrainCircuit }];
+const MODES = [{ id: 'free', Icon: Blocks }, { id: 'missions', Icon: Rocket }, { id: 'ai', Icon: BrainCircuit }, { id: 'says', Icon: Hand }, { id: 'mind', Icon: WandSparkles }];
 
 const LoonaLabPage = () => {
   const { language } = useTranslation();
   const t = loonaPageData[language] || loonaPageData.el;
+  const gt = loonaGamesData[language] || loonaGamesData.el;
   const draft = useRef(readDraft());
   const [blocksLang, setBlocksLang] = useState(draft.current.blocksLang || language);
   // Ένα πρόχειρο για το ελεύθερο παιχνίδι και ένα για κάθε αποστολή
@@ -104,7 +109,9 @@ const LoonaLabPage = () => {
           ))}
         </div>
 
-        {mode === 'ai' ? <AiTrainer t={t} bt={loonaBlocksText[blocksLang]} /> : (<>
+        {mode === 'ai' ? <AiTrainer t={t} bt={loonaBlocksText[blocksLang]} />
+          : mode === 'says' ? <AirGame t={t} gt={gt.says} bt={loonaBlocksText[blocksLang]} />
+            : mode === 'mind' ? <MindReader t={t} gt={gt.mind} bt={loonaBlocksText[blocksLang]} /> : (<>
         {mode === 'free' && (
           <ol className="loona-steps">
             {t.steps.map((s) => <li key={s}>{s}</li>)}
