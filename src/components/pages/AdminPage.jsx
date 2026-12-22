@@ -387,7 +387,7 @@ const ASK_STATUS = {
 const ASK_FILTERS = [['all', 'Όλες'], ['unanswered', 'Χωρίς απάντηση'], ['ok', 'Απαντήθηκαν']];
 const PAGE = 100;
 const norm = (q) => q.toLowerCase().replace(/[;?.!,]+/g, '').replace(/\s+/g, ' ').trim();
-const fmtFull = (iso) => new Date(iso).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtFull = (iso) => new Date(iso).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const Assistant = ({ notify }) => {
   const [rows, setRows] = useState(null);

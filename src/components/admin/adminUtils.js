@@ -1,7 +1,7 @@
 // Κοινά βοηθητικά της διαχείρισης
 export const fmt = (iso) =>
-  new Date(iso).toLocaleString('el-GR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-export const fmtTime = (iso) => new Date(iso).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('el-GR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const fmtTime = (iso) => new Date(iso).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const OVERLAP_MSG = 'Η ώρα συγκρούεται με άλλο κλεισμένο μάθημα.';
 export const errText = (error) => (error?.code === '23P01' ? OVERLAP_MSG : error?.message || 'Άγνωστο σφάλμα');
 export const STATUS_EL = { approved: 'Εγκεκριμένο', booked: 'Άμεση κράτηση', pending: 'Αίτημα', rejected: 'Απορρίφθηκε', cancelled: 'Ακυρώθηκε' };

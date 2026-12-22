@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
+import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import moment from 'moment';
 // Το 'moment/dist/locale/el' (και όχι 'moment/locale/el') ώστε τα ελληνικά να φορτώνουν στο ίδιο
 // αντίγραφο του moment που χρησιμοποιεί το Vite - αλλιώς μέρες και μήνες βγαίνουν στα αγγλικά.
 import 'moment/dist/locale/el';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
+import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import '../../styles/calendar.css';
 import {
     Calendar as CalendarIcon,
@@ -20,8 +22,11 @@ import {
 import BookingModal from '../common/BookingModal';
 import CalToolbar from '../common/CalToolbar';
 import { Link } from 'react-router-dom';
-import { fetchBusy, createBookingRequest, bookSeries, cancelRecentBooking, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
+import { fetchBusy, createBookingRequest, bookSeries, cancelRecentBooking, moveRecentBooking, fetchMyLessons, cancelMyLesson, requestLessonChange, GRACE_MINUTES, loadRecent, saveRecent, clearRecent } from '../../services/bookingService';
 import RecentBookingBar from '../common/RecentBookingBar';
+import ChangeTimeModal from '../common/ChangeTimeModal';
+import MyLessonModal from '../common/MyLessonModal';
+import { myLessonsData } from '../../data/my_lessons_data';
 import { accountEnabled } from '../../constants/features';
 import { ROUTES } from '../../constants/routes';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -31,8 +36,9 @@ import { useAuth } from '../../contexts/AuthContext';
 
 moment.updateLocale('el', { week: { dow: 1 } }); // Δευτέρα πρώτη
 const localizer = momentLocalizer(moment);
+const DnDCalendar = withDragAndDrop(Calendar);
 
-const LEGEND_ICONS = { admin: User, verified_user: Users, pending_request: AlertCircle, available: CheckCircle };
+const LEGEND_ICONS = { admin: User, mine: Users, pending_request: AlertCircle, available: CheckCircle };
 
 const MOBILE_QUERY = '(max-width: 767px)';
 const DAY_START = 8;   // πρώτη ώρα που δείχνει το ημερολόγιο
@@ -65,6 +71,11 @@ const CalendarPage = () => {
     const t = calendarData[language] || calendarData.el;
     const { ready: authReady, user, profile, canBookDirect } = useAuth();
     const [recent, setRecent] = useState(loadRecent);
+    const [mine, setMine] = useState([]);           // τα μαθήματα του συνδεδεμένου μαθητή
+    const [opened, setOpened] = useState(null);     // μάθημα που πάτησε
+    const [changing, setChanging] = useState(null); // { lesson, pick } στο παράθυρο αλλαγής ώρας
+    const [toast, setToast] = useState(null);
+    const tm = myLessonsData[language] || myLessonsData.el;
     const prefill = useMemo(() => (user ? { email: user.email, name: profile?.full_name || '' } : null), [user, profile]);
 
     // Μία πηγή: η βάση (Supabase). Δείχνει μόνο ώρες, όχι ονόματα.
@@ -142,6 +153,15 @@ const CalendarPage = () => {
         };
     }, [reloadKey]);
 
+    const loadMine = useCallback(async () => {
+        if (!user) { setMine([]); return; }
+        const r = await fetchMyLessons();
+        if (r.ok) setMine(r.lessons.filter((l) => l.status !== 'cancelled' && new Date(l.starts_at) > new Date()));
+    }, [user]);
+    useEffect(() => { loadMine(); }, [loadMine, reloadKey]);
+
+    const say = (text) => { setToast(text); window.clearTimeout(say.t); say.t = window.setTimeout(() => setToast(null), 6000); };
+
     const dropRecent = useCallback(() => { clearRecent(); setRecent(null); }, []);
 
     const undoRecent = async () => {
@@ -160,9 +180,66 @@ const CalendarPage = () => {
 
     // Τίτλος από το Google / το όνομα της κράτησης· αν λείπει, "Κλεισμένο". Τα αιτήματα σε αναμονή δείχνουν μόνο "Σε αναμονή"
     const displayEvents = useMemo(
-        () => events.map((e) => ({ ...e, title: e.bookedBy === 'pending_request' ? t.eventLabels.pending : (e.label || t.eventLabels.busy) })),
-        [events, t]
+        () => {
+            // Η κράτηση που μόλις έγινε μετακινείται και χωρίς λογαριασμό, άρα μετράει κι αυτή ως «δική μου»
+            const own = [...mine];
+            if (recent && !own.some((l) => l.id === recent.id)) {
+                own.push({ id: recent.id, starts_at: recent.startIso, ends_at: recent.endIso, status: recent.direct ? 'approved' : 'pending' });
+            }
+            const key = (a, b) => `${+new Date(a)}|${+new Date(b)}`;
+            const ownKeys = new Set(own.map((l) => key(l.starts_at, l.ends_at)));
+            const others = events
+                .filter((e) => !ownKeys.has(key(e.start, e.end)))
+                .map((e) => ({ ...e, title: e.bookedBy === 'pending_request' ? t.eventLabels.pending : (e.label || t.eventLabels.busy) }));
+            const ownEvents = own.map((l) => ({
+                id: `mine-${l.id}`, start: new Date(l.starts_at), end: new Date(l.ends_at), bookedBy: 'mine', lesson: l,
+                title: l.status === 'pending' ? `${t.mine.label} (${t.eventLabels.pending})` : t.mine.label,
+            }));
+            const asked = own.filter((l) => l.change_status === 'pending').map((l) => ({
+                id: `asked-${l.id}`, start: new Date(l.change_starts_at), end: new Date(l.change_ends_at), bookedBy: 'asked', lesson: l, title: t.mine.asked,
+            }));
+            return [...others, ...ownEvents, ...asked];
+        },
+        [events, t, mine, recent]
     );
+
+    // Μέσα στα 15 λεπτά η αλλαγή ισχύει αμέσως· αλλιώς πάει ως αίτημα (ή αλλάζει απευθείας αν δεν έχει εγκριθεί ακόμα)
+    const isRecent = (l) => !!recent && recent.id === l.id && recent.until > Date.now();
+    const startChange = (lesson, pick = null) => { setOpened(null); setChanging({ lesson, pick }); };
+    const submitChange = async (id, start, message) => {
+        if (!isRecent(changing.lesson)) return requestLessonChange(id, start, message);
+        const r = await moveRecentBooking(id, recent.token, start);
+        if (r.success) {
+            const end = new Date(start.getTime() + (new Date(recent.endIso) - new Date(recent.startIso)));
+            const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+            setRecent(saveRecent({ ...recent, startIso: start.toISOString(), endIso: end.toISOString(), label: start.toLocaleString(t.booking.dateLocale, dateOpts) }));
+        } else if (r.code === 'window_closed') dropRecent();
+        return r;
+    };
+    const changeDone = (msg) => {
+        say(isRecent(changing.lesson) ? t.undo.moved : msg);
+        setChanging(null);
+        setReloadKey((k) => k + 1);
+    };
+    const onDropEvent = ({ event, start }) => {
+        if (event.bookedBy !== 'mine' || +new Date(start) === +event.start) return;
+        const s = new Date(start);
+        const e = new Date(s.getTime() + (event.end - event.start));
+        const notice = isRecent(event.lesson) ? (recent.direct ? 48 : 0) : 12;
+        if (s.getTime() <= Date.now() + notice * 3600e3) { say(tm.errors.too_soon); return; }
+        if (events.some((x) => x.bookedBy !== 'pending_request' && x.start < e && x.end > s && !(+x.start === +event.start && +x.end === +event.end))) {
+            say(tm.errors.slot_taken);
+            return;
+        }
+        startChange(event.lesson, s);
+    };
+    const cancelMine = async (l) => {
+        setOpened(null);
+        if (isRecent(l)) { undoRecent(); return; }
+        const r = await cancelMyLesson(l.id);
+        say(r.success ? tm.cancelled : tm.cancelFailed);
+        setReloadKey((k) => k + 1);
+    };
 
     const hasOverlap = (start, end) => events.some((event) => {
         if (!event.start || !event.end || event.bookedBy === 'pending_request') return false;
@@ -170,12 +247,13 @@ const CalendarPage = () => {
     });
 
     const eventStyleGetter = (event) => ({
+        className: event.bookedBy === 'mine' ? 'cal-mine' : event.bookedBy === 'asked' ? 'cal-asked' : '',
         style: {
-            backgroundColor: STATUS_COLORS[event.bookedBy] || STATUS_COLORS.available,
+            backgroundColor: event.bookedBy === 'asked' ? 'transparent' : (STATUS_COLORS[event.bookedBy] || STATUS_COLORS.available),
             borderRadius: '6px',
             opacity: 0.92,
-            color: 'white',
-            border: '0px',
+            color: event.bookedBy === 'asked' ? STATUS_COLORS.mine : 'white',
+            border: event.bookedBy === 'asked' ? `2px dashed ${STATUS_COLORS.mine}` : '0px',
             display: 'block',
             padding: isMobile ? '2px 4px' : '4px 8px',
             fontSize: isMobile ? '11px' : '13px',
@@ -208,7 +286,10 @@ const CalendarPage = () => {
             setCurrentView('day');
             return;
         }
-        openBooking(slotInfo);
+        // Απλό κλικ πιάνει μισή ώρα (για ακρίβεια στο σύρσιμο): η κράτηση ξεκινά πάντα με τουλάχιστον μία ώρα
+        const start = new Date(slotInfo.start);
+        const end = new Date(Math.max(+new Date(slotInfo.end), +start + 60 * 60000));
+        openBooking({ ...slotInfo, start, end });
     };
 
     // Κουμπί "Νέα κράτηση": ανοίγει τη φόρμα με την επόμενη ακέραια ώρα της μέρας που φαίνεται
@@ -232,9 +313,8 @@ const CalendarPage = () => {
         setShowBookingModal(true);
     };
 
-    const handleSelectEvent = useCallback(() => {
-        // TODO: Show event details modal
-    }, []);
+    // Τα δικά μου ανοίγουν επιλογές (αλλαγή ώρας, ακύρωση)· τα κλεισμένα των άλλων δεν κάνουν τίποτα
+    const handleSelectEvent = (event) => { if (event.lesson) setOpened(event.lesson); };
 
     const formats = useMemo(() => {
         const range = ({ start, end }, culture, loc) => `${loc.format(start, 'HH:mm', culture)} - ${loc.format(end, 'HH:mm', culture)}`;
@@ -283,11 +363,11 @@ const CalendarPage = () => {
             const result = await createBookingRequest({ ...bookingData, userId: user?.id, direct });
             if (!result.success) {
                 if (result.error?.code === '23P01') { alert(t.alerts.overlapSubmit); return; }
-                throw new Error('Failed to create booking request');
+                throw result.error || new Error('Failed to create booking request');
             }
 
 
-            const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+            const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
             setRecent(saveRecent({
                 id: result.id,
                 token: result.cancelToken,
@@ -307,7 +387,7 @@ const CalendarPage = () => {
             });
         } catch (error) {
             console.error('Booking error:', error);
-            alert(t.alerts.genericError);
+            alert(/rate_limit/.test(error?.message || '') ? t.alerts.tooMany : t.alerts.genericError);
         }
     };
 
@@ -333,8 +413,10 @@ const CalendarPage = () => {
                         <p className="cal-direct cal-direct--hint">{t.signInHint.text} <Link to={ROUTES.LOGIN}>{t.signInHint.link}</Link></p>
                     )}
                     {recent && (
-                        <RecentBookingBar recent={recent} t={t} onCancel={undoRecent} onExpire={dropRecent} onDismiss={dropRecent} />
+                        <RecentBookingBar recent={recent} t={t} onCancel={undoRecent} onMove={() => startChange({ id: recent.id, starts_at: recent.startIso, ends_at: recent.endIso, status: recent.direct ? 'approved' : 'pending' })} onExpire={dropRecent} onDismiss={dropRecent} />
                     )}
+
+                    {mine.length > 0 && <p className="cal-direct cal-direct--mine">{isMobile ? t.mine.hintMobile : t.mine.hint}</p>}
 
                     {/* Μπάρα κατάστασης: όταν μια προσπάθεια αποτύχει, ή σε ανανέωση μετά το πρώτο φόρτωμα */}
                     {sync !== 'ok' && (hasSynced || sync === 'retrying') && (
@@ -354,7 +436,7 @@ const CalendarPage = () => {
                                 <p>{t.sync.loading}</p>
                             </div>
                         )}
-                        <Calendar
+                        <DnDCalendar
                             localizer={localizer}
                             culture={language === 'en' ? 'en' : 'el'}
                             events={displayEvents}
@@ -366,13 +448,16 @@ const CalendarPage = () => {
                             views={['month', 'week', 'day']}
                             components={{ toolbar: CalToolbar }}
                             formats={formats}
-                            step={60}
-                            timeslots={1}
+                            step={30}
+                            timeslots={2}
                             showMultiDayTimes
                             date={currentDate}
                             onNavigate={setCurrentDate}
                             onSelectSlot={handleSelectSlot}
                             onSelectEvent={handleSelectEvent}
+                            draggableAccessor={(e) => e.bookedBy === 'mine'}
+                            resizable={false}
+                            onEventDrop={onDropEvent}
                             selectable
                             longPressThreshold={120}
                             eventPropGetter={eventStyleGetter}
@@ -439,6 +524,17 @@ const CalendarPage = () => {
                 selectedSlot={selectedSlot}
                 onSubmit={handleBookingSubmit}
             />
+            {opened && (
+                <MyLessonModal lesson={opened} recent={isRecent(opened)} t={tm} tc={t}
+                    onChange={() => startChange(opened)} onCancel={() => cancelMine(opened)} onClose={() => setOpened(null)} />
+            )}
+            {changing && (
+                <ChangeTimeModal lesson={changing.lesson} t={tm} initialPick={changing.pick} submit={submitChange}
+                    direct={isRecent(changing.lesson) || changing.lesson.status === 'pending'}
+                    minNoticeMs={(isRecent(changing.lesson) ? (recent.direct ? 48 : 0) : 12) * 3600e3}
+                    onClose={() => setChanging(null)} onDone={changeDone} />
+            )}
+            {toast && <div className="adm-toast adm-toast--ok" role="status"><span>{toast}</span></div>}
         </div>
 
     );

@@ -1,6 +1,6 @@
 // gcal-sync: keeps Google Calendar and the database in step.
 //  1. PUSH  approved lessons -> create / update / delete the Google event
-//  2. PULL  my Google events -> external_busy (start/end only), so they block slots on the site
+//  2. PULL  my Google events -> external_busy, so they block slots on the site and count in the monthly report
 // Called by pg_cron every 5 minutes (header x-sync-secret) and by the admin page right after an approval (admin JWT).
 // Deploy with: supabase functions deploy gcal-sync --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -70,18 +70,35 @@ const gmailOnly = (e: string | null) => (e && /@(gmail|googlemail)\.com$/i.test(
 const same = (a: string | null, b: string) => !!a && new Date(a).getTime() === new Date(b).getTime();
 
 async function run(): Promise<Response> {
-  const stats = { created: 0, adopted: 0, updated: 0, moved: 0, cancelledFromGoogle: 0, deleted: 0, pulled: 0, errors: [] as string[] };
+  const stats = { created: 0, adopted: 0, updated: 0, moved: 0, cancelledFromGoogle: 0, deleted: 0, pulled: 0, unlinked: 0, errors: [] as string[] };
 
   try {
     // Τα Google events της περιοχής, μία φορά. Χρησιμεύουν για: (α) αλλαγές που έκανες στο Google,
     // (β) υιοθέτηση events που πέρασες με το χέρι, (γ) το PULL στο τέλος.
-    const from = new Date(Date.now() - 15 * 24 * 3600e3); // 15 μέρες πίσω, για να φαίνεται το πρόσφατο παρελθόν
+    const from = new Date(Date.now() - 15 * 24 * 3600e3); // αλλαγές σε δικά μας μαθήματα: έως 15 μέρες πίσω
+    // Το διάβασμα πάει ως την αρχή του προηγούμενου μήνα, για να είναι πλήρης η μηνιαία αναφορά.
+    // Ό,τι είναι παλαιότερο μένει αποθηκευμένο στη βάση και δεν ξαναπειράζεται.
+    const n = new Date();
+    const readFrom = new Date(Math.min(from.getTime(), Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, 1) - 3 * 3600e3));
     const to = new Date(Date.now() + 270 * 24 * 3600e3);
-    const res = await gas('getEvents', { timeMin: from.toISOString(), timeMax: to.toISOString() });
+    const res = await gas('getEvents', { timeMin: readFrom.toISOString(), timeMax: to.toISOString() });
     if (!res.success || !Array.isArray(res.events)) throw new Error(`getEvents: ${res.error}`);
     const existing: any[] = res.events;
-    const byId = new Map<string, any>();
-    for (const e of existing) if (!byId.has(e.googleEventId)) byId.set(e.googleEventId, e);
+    // Άδεια απάντηση ενώ ξέραμε γεγονότα: πρόβλημα ανάγνωσης, δεν αγγίζουμε τίποτα
+    if (!existing.length) {
+      const { count } = await db.from('external_busy').select('google_event_id', { count: 'exact', head: true }).gte('starts_at', readFrom.toISOString());
+      if ((count ?? 0) > 5) throw new Error('safety: το Google Calendar επέστρεψε άδειο πρόγραμμα');
+    }
+    // Τα επαναλαμβανόμενα events έχουν ΟΛΑ το ίδιο id. Ένα μάθημα που αντιστοιχεί σε μία εμφάνισή τους
+    // βρίσκεται με id + ώρα, και ποτέ δεν αλλάζουμε ή σβήνουμε στο Google με ένα τέτοιο id (θα πείραζε όλη τη σειρά).
+    const byId = new Map<string, any[]>();
+    for (const e of existing) byId.set(e.googleEventId, [...(byId.get(e.googleEventId) ?? []), e]);
+    const isSeries = (id: string) => (byId.get(id)?.length ?? 0) > 1;
+    // Αποσύνδεση από μία εμφάνιση σειράς: το event μένει στο Google και το χειρίζεσαι εσύ από εκεί
+    const unlink = async (id: string) => {
+      await db.from('lessons').update({ gcal_event_id: null, gcal_synced_start: null, gcal_synced_end: null }).eq('id', id);
+      stats.unlinked++;
+    };
 
     // ── PULL αλλαγών από το Google για τα δικά μας μαθήματα ──
     // Αν μετακίνησες ή έσβησες στο Google ένα μάθημα του site, το site ακολουθεί.
@@ -91,7 +108,9 @@ async function run(): Promise<Response> {
       .gte('starts_at', from.toISOString()).lte('starts_at', to.toISOString());
     const gone: any[] = [];
     for (const l of mine ?? []) {
-      const g = byId.get(l.gcal_event_id);
+      const hits = byId.get(l.gcal_event_id) ?? [];
+      const g = hits.length > 1 ? hits.find((e) => same(l.gcal_synced_start, e.start)) : hits[0];
+      if (hits.length > 1 && !g) continue; // σειρά, και αυτή η εμφάνιση μετακινήθηκε: δεν μαντεύουμε ποια είναι
       const siteUnchanged = same(l.gcal_synced_start, l.starts_at) && same(l.gcal_synced_end, l.ends_at);
       if (!g) { if (siteUnchanged) gone.push(l); continue; }
       if (g.isAllDay || !siteUnchanged) continue;
@@ -121,7 +140,7 @@ async function run(): Promise<Response> {
     const { data: toPurge } = await db.from('lessons').select('id, gcal_event_id').eq('purge', true);
     for (const l of toPurge ?? []) {
       try {
-        if (l.gcal_event_id) {
+        if (l.gcal_event_id && !isSeries(l.gcal_event_id)) {
           const r = await gas('deleteEvent', { googleEventId: l.gcal_event_id });
           if (!r.success && r.error !== 'Event not found') { stats.errors.push(`purge ${l.id}: ${r.error}`); continue; }
         }
@@ -133,8 +152,9 @@ async function run(): Promise<Response> {
     // ── PUSH: create ──
     const { data: toCreate } = await db.from('lessons').select('*')
       .eq('status', 'approved').eq('purge', false).is('gcal_event_id', null).order('starts_at');
-    const { data: ownNow } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null);
-    const taken = new Set((ownNow ?? []).map((r: any) => r.gcal_event_id));
+    // Μόνο όσα είναι μέσα στο διάστημα που διαβάσαμε (και για να μη φτάνουμε ποτέ το όριο των 1000 γραμμών του API)
+    const { data: ownNow } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null).gte('starts_at', readFrom.toISOString());
+    const taken = new Set((ownNow ?? []).map((r: any) => r.gcal_event_id).filter((id: string) => !isSeries(id)));
     for (const l of toCreate ?? []) {
       try {
         // υπάρχει ήδη event με ίδια ώρα και το όνομα του μαθητή; τότε το υιοθετούμε, δεν φτιάχνουμε δεύτερο
@@ -143,12 +163,12 @@ async function run(): Promise<Response> {
           && same(e.start, l.starts_at) && same(e.end, l.ends_at)
           && first && norm(e.title).includes(first));
         if (twin) {
-          taken.add(twin.googleEventId);
+          if (!isSeries(twin.googleEventId)) taken.add(twin.googleEventId);
           await db.from('lessons').update({
             gcal_event_id: twin.googleEventId, gcal_synced_at: new Date().toISOString(),
             gcal_synced_start: l.starts_at, gcal_synced_end: l.ends_at,
           }).eq('id', l.id);
-          await db.from('external_busy').delete().eq('google_event_id', twin.googleEventId);
+          await db.from('external_busy').delete().eq('google_event_id', twin.googleEventId).eq('starts_at', twin.start);
           stats.adopted++;
           continue;
         }
@@ -172,9 +192,10 @@ async function run(): Promise<Response> {
 
     // ── PUSH: update (time or text changed) ──
     const { data: synced } = await db.from('lessons').select('*')
-      .eq('status', 'approved').not('gcal_event_id', 'is', null);
+      .eq('status', 'approved').not('gcal_event_id', 'is', null).gte('starts_at', readFrom.toISOString());
     for (const l of synced ?? []) {
       if (same(l.gcal_synced_start, l.starts_at) && same(l.gcal_synced_end, l.ends_at)) continue;
+      if (isSeries(l.gcal_event_id)) { await unlink(l.id); continue; } // στον επόμενο συγχρονισμό παίρνει δικό του event
       try {
         const r = await gas('updateEvent', {
           googleEventId: l.gcal_event_id, title: eventTitle(l), notes: eventNotes(l),
@@ -193,6 +214,7 @@ async function run(): Promise<Response> {
     const { data: toDelete } = await db.from('lessons').select('id, gcal_event_id')
       .in('status', ['cancelled', 'rejected']).not('gcal_event_id', 'is', null);
     for (const l of toDelete ?? []) {
+      if (isSeries(l.gcal_event_id)) { await unlink(l.id); continue; }
       try {
         const r = await gas('deleteEvent', { googleEventId: l.gcal_event_id });
         if (r.success || r.error === 'Event not found') {
@@ -203,14 +225,18 @@ async function run(): Promise<Response> {
     }
 
     // ── PULL: my Google events -> external_busy ──
-    const { data: own } = await db.from('lessons').select('gcal_event_id').not('gcal_event_id', 'is', null);
+    const { data: own } = await db.from('lessons').select('gcal_event_id, starts_at').not('gcal_event_id', 'is', null).gte('starts_at', readFrom.toISOString());
+    const key = (id: string, start: string) => `${id}|${new Date(start).getTime()}`;
     const ownIds = new Set((own ?? []).map((r: any) => r.gcal_event_id));
+    const ownKeys = new Set((own ?? []).map((r: any) => key(r.gcal_event_id, r.starts_at)));
+    // Από μια σειρά εξαιρείται μόνο η εμφάνιση που είναι μάθημα του site, οι υπόλοιπες πιάνουν κανονικά την ώρα τους
+    const isOwn = (e: any) => (isSeries(e.googleEventId) ? ownKeys.has(key(e.googleEventId, e.start)) : ownIds.has(e.googleEventId));
     const runStamp = new Date().toISOString();
 
     // Αυτοθεραπεία: αν υπάρχει στο Google event με ίδιο τίτλο και ώρα με εγκεκριμένο μάθημα
     // αλλά με άλλο id, είναι αντίγραφο (π.χ. από ταυτόχρονο sync) και το σβήνουμε.
     const { data: appr } = await db.from('lessons').select('student_name, subject, starts_at, ends_at')
-      .eq('status', 'approved').not('gcal_event_id', 'is', null);
+      .eq('status', 'approved').not('gcal_event_id', 'is', null).gte('starts_at', readFrom.toISOString());
     const lessonKeys = new Set((appr ?? []).map((l: any) =>
       `${eventTitle(l).trim()}|${new Date(l.starts_at).getTime()}|${new Date(l.ends_at).getTime()}`));
     const dupes: string[] = [];
@@ -218,9 +244,9 @@ async function run(): Promise<Response> {
     // recurring events repeat the same id, so de-duplicate on id + start
     const extMap = new Map<string, any>();
     for (const e of existing) {
-      if (e.isAllDay || ownIds.has(e.googleEventId)) continue;
-      const key = `${String(e.title ?? '').trim()}|${new Date(e.start).getTime()}|${new Date(e.end).getTime()}`;
-      if (lessonKeys.has(key)) { dupes.push(e.googleEventId); continue; }
+      if (e.isAllDay || isOwn(e)) continue;
+      const sig = `${String(e.title ?? '').trim()}|${new Date(e.start).getTime()}|${new Date(e.end).getTime()}`;
+      if (lessonKeys.has(sig)) { if (!isSeries(e.googleEventId)) dupes.push(e.googleEventId); continue; }
       extMap.set(`${e.googleEventId}|${e.start}`, {
         google_event_id: e.googleEventId, starts_at: e.start, ends_at: e.end, title: e.title ?? null, seen_at: runStamp,
       });
@@ -234,9 +260,7 @@ async function run(): Promise<Response> {
     }
     // anything in the window that was not refreshed this run has disappeared from Google
     await db.from('external_busy').delete()
-      .lt('seen_at', runStamp).gte('starts_at', from.toISOString()).lte('starts_at', to.toISOString());
-    // old rows are no longer needed
-    await db.from('external_busy').delete().lt('ends_at', from.toISOString());
+      .lt('seen_at', runStamp).gte('starts_at', readFrom.toISOString()).lte('starts_at', to.toISOString());
     stats.pulled = ext.length;
 
     for (const id of [...new Set(dupes)]) {

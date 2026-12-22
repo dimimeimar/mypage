@@ -228,9 +228,20 @@
 }
 
 /* Προτεινόμενη ώρα από μαθητή */
-.adm-dot--change { background: transparent; border: 2px dashed #d4a853; box-shadow: none; }
-.adm-evbox--change { background: rgba(212, 168, 83, 0.12) !important; color: #6b4300 !important; outline: 2px dashed #d4a853; outline-offset: -2px; }
-[data-theme='dark'] .adm-evbox--change { color: #f0d49a !important; }
+/* Μωβ = αλλαγή ώρας, παντού: η λωρίδα πάνω, το μάθημα που αλλάζει (περίγραμμα) και η ώρα που ζητά (διακεκομμένο) */
+.adm-dot--change { background: transparent; border: 2px dashed #6b4fb3; box-shadow: none; }
+.adm-evbox--change { background: rgba(107, 79, 179, 0.14) !important; color: #4a3390 !important; outline: 2px dashed #6b4fb3; outline-offset: -2px; }
+.adm-evbox.is-asking { box-shadow: inset 0 0 0 3px #6b4fb3, inset 0 0 0 5px #fff; }
+[data-theme='dark'] .adm-evbox--change { color: #cfc0ff !important; }
+.adm-strip { margin: 0 0 1rem; padding: 0.8rem 1rem; border: 1px solid #6b4fb3; border-left-width: 5px; border-radius: var(--radius); background: rgba(107, 79, 179, 0.07); }
+.adm-strip h4 { margin: 0 0 0.4rem; font: normal 700 0.92rem var(--font-body); }
+.adm-strip ul { list-style: none; margin: 0; padding: 0; }
+.adm-strip li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.45rem 0; font-size: 0.88rem; }
+.adm-strip li + li { border-top: 1px solid var(--color-border); }
+.adm-strip__text { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
+.adm-strip__actions { display: flex; align-items: center; gap: 0.5rem; }
+.adm-strip__yes, .adm-strip__no { padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #6b4fb3; background: #6b4fb3; color: #fff; font: 600 0.82rem var(--font-body); cursor: pointer; }
+.adm-strip__no { background: transparent; color: var(--color-text); border-color: var(--color-border); }
 
 /* ───────── Τα μαθήματά μου ───────── */
 .my-lessons { max-width: 46rem; }
@@ -321,3 +332,16 @@
   .rep-rate { width: 3.8rem; }
   .rep-detail td { display: table-cell !important; }
 }
+
+.rep-weeks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.rep-weeks b { color: var(--color-text); }
+.rep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: 0.8rem 0 0.3rem; }
+.rep-actions select { padding: 0.35rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--field-bg); color: var(--field-fg); font: 0.85rem var(--font-body); max-width: 100%; }
+.rep-ignored { margin-top: 1rem; font-size: 0.88rem; }
+.rep-ignored summary { cursor: pointer; font-weight: 600; }
+.rep-ignored ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.rep-ignored li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding: 0.25rem 0; }
+/* 10 καρτέλες: να χωράνε σε μία γραμμή σε laptop */
+@media (min-width: 1100px) { .adm-tabs button { padding-left: 0.8rem; padding-right: 0.8rem; } }
+/* Στην πράσινη κεφαλίδα το μωβ δεν φαίνεται: λευκό φόντο */
+.adm-cal__legend .adm-dot--change { background: #fff; border: 2px dashed #6b4fb3; }

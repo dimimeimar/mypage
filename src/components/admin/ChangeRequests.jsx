@@ -48,6 +48,35 @@ export const ChangeItem = ({ change, notify, onDone }) => {
   );
 };
 
+/* Λωρίδα πάνω από το πρόγραμμα: από πού, πού, και απάντηση με ένα κλικ */
+const StripItem = ({ change: c, notify, onDone, onShow }) => {
+  const [busy, decide] = useDecision(c, notify, onDone);
+  return (
+    <li>
+      <div className="adm-strip__text">
+        <strong>{c.lesson.student_name}</strong>
+        <span><s>{fmt(c.old_starts_at)}</s> ⇄ <b>{fmt(c.new_starts_at)} - {fmtTime(c.new_ends_at)}</b></span>
+        {c.message && <span className="adm-muted">«{c.message}»</span>}
+      </div>
+      <div className="adm-strip__actions">
+        <button type="button" className="adm-link" onClick={() => onShow(c)}>Δες το στο πρόγραμμα</button>
+        <button type="button" className="adm-strip__yes" disabled={busy} onClick={() => decide(true)}>Αποδοχή</button>
+        <button type="button" className="adm-strip__no" disabled={busy} onClick={() => {
+          const note = window.prompt('Απόρριψη. Μήνυμα για τον μαθητή (προαιρετικό):', '');
+          if (note !== null) decide(false, note);
+        }}>Απόρριψη</button>
+      </div>
+    </li>
+  );
+};
+
+export const ChangeStrip = ({ changes, ...rest }) => (
+  <section className="adm-strip" aria-label="Αιτήματα αλλαγής ώρας">
+    <h4>{changes.length === 1 ? 'Ένας μαθητής ζητά αλλαγή ώρας' : `${changes.length} αιτήματα αλλαγής ώρας`}</h4>
+    <ul>{changes.map((c) => <StripItem key={c.id} change={c} {...rest} />)}</ul>
+  </section>
+);
+
 /* Παράθυρο από το ημερολόγιο (κλικ στην προτεινόμενη ώρα) */
 export const ChangeModal = ({ change, notify, onClose, onDone }) => {
   const [busy, decide] = useDecision(change, notify, onDone);

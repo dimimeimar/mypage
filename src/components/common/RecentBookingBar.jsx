@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Undo2, X } from 'lucide-react';
+import { CalendarClock, Undo2, X } from 'lucide-react';
 
 const mmss = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -7,7 +7,7 @@ const mmss = (ms) => {
 };
 
 /* Παράθυρο μετανοίας: δείχνει τη μόλις γινόμενη κράτηση με αντίστροφη μέτρηση και κουμπί ακύρωσης. */
-const RecentBookingBar = ({ recent, t, onCancel, onExpire, onDismiss }) => {
+const RecentBookingBar = ({ recent, t, onCancel, onMove, onExpire, onDismiss }) => {
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const left = recent.until - now;
@@ -37,6 +37,9 @@ const RecentBookingBar = ({ recent, t, onCancel, onExpire, onDismiss }) => {
         <span className="cal-undo__time">{t.undo.window} <b>{mmss(left)}</b></span>
       </div>
       <div className="cal-undo__actions">
+        <button type="button" className="cal-undo__btn" onClick={onMove} disabled={busy}>
+          <CalendarClock size={15} /> {t.undo.move}
+        </button>
         <button type="button" className="cal-undo__btn" onClick={cancel} disabled={busy}>
           <Undo2 size={15} /> {busy ? t.undo.working : t.undo.button}
         </button>

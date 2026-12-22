@@ -4,7 +4,8 @@ import { supabase } from '../../supabase';
 import { errText } from './adminUtils';
 
 /* Μηνιαία αναφορά: ώρες και έσοδα ανά μαθητή για έναν μήνα, με εξαγωγή σε CSV.
-   Οι τιμές ανά ώρα αποθηκεύονται στη βάση (016_monthly_report.sql), οπότε τις γράφεις μία φορά. */
+   Μετράει τα μαθήματα του site, όσα γράφεις κατευθείαν στο Google Calendar και το παλιό ιστορικό (020).
+   Οι τιμές ανά ώρα, οι συγχωνεύσεις και το «δεν είναι μάθημα» αποθηκεύονται, οπότε τα ορίζεις μία φορά. */
 
 const MONTHS = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
 
@@ -66,6 +67,17 @@ const MonthlyReport = ({ notify }) => {
     notify('Η τιμή αποθηκεύτηκε.');
   };
 
+  const act = async (fn, args, msg) => {
+    const { error } = await supabase.rpc(fn, args);
+    if (error) { notify(errText(error), 'err'); return; }
+    notify(msg);
+    setOpen(null);
+    load();
+  };
+  const setLesson = (r, yes) => act('report_set_lesson', { p_key: r.key, p_is_lesson: yes }, yes ? `«${r.name}»: μετράει ως μάθημα.` : `«${r.name}»: δεν μετράει πια στην αναφορά.`);
+  const merge = (r, into) => act('report_merge', { p_key: r.key, p_into: into }, 'Συγχωνεύτηκαν. Ισχύει για όλους τους μήνες.');
+  const unmerge = (r) => act('report_merge', { p_key: r.key, p_into: null }, 'Χωρίστηκαν ξανά.');
+
   const isPast = month < monthKey(new Date());
   const planned = data ? data.students.reduce((t, s) => t + (s.lessons - s.lessons_done), 0) : 0;
   const usePlanned = withPlanned || isPast;
@@ -87,6 +99,22 @@ const MonthlyReport = ({ notify }) => {
     lessons: t.lessons + r.lessons, hours: t.hours + r.hours,
     amount: t.amount + (r.amount ?? 0), missing: t.missing + (r.amount === null ? 1 : 0),
   }), { lessons: 0, hours: 0, amount: 0, missing: 0 });
+
+  // Ώρες ανά εβδομάδα (Δευτέρα έως Κυριακή), μόνο οι μέρες που πέφτουν μέσα στον μήνα
+  const weeks = useMemo(() => {
+    const m = new Map();
+    rows.forEach((r) => r.items.forEach((i) => {
+      if (!usePlanned && !i.done) return;
+      const d = new Date(i.start);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      m.set(+d, (m.get(+d) || 0) + Number(i.hours));
+    }));
+    return [...m].sort((a, b) => a[0] - b[0]).map(([k, h]) => {
+      const a = new Date(k); const b = new Date(k); b.setDate(b.getDate() + 6);
+      return { k, h, label: `${a.getDate()}/${a.getMonth() + 1} - ${b.getDate()}/${b.getMonth() + 1}` };
+    });
+  }, [rows, usePlanned]);
 
   // CSV για Excel στα ελληνικά: ; ως διαχωριστικό, κόμμα στα δεκαδικά, BOM για σωστούς χαρακτήρες
   const downloadCsv = () => {
@@ -149,6 +177,12 @@ const MonthlyReport = ({ notify }) => {
             </div>
           )}
 
+          {weeks.length > 0 && (
+            <div className="rep-weeks" aria-label="Ώρες ανά εβδομάδα">
+              {weeks.map((w) => <span key={w.k}>{w.label} <b>{hrs(w.h)} ώρ.</b></span>)}
+            </div>
+          )}
+
           {!rows.length ? <p className="adm-muted rep-empty">Δεν υπάρχουν μαθήματα σε αυτόν τον μήνα.</p> : (
             <div className="rep-table-wrap">
               <table className="rep-table">
@@ -159,7 +193,9 @@ const MonthlyReport = ({ notify }) => {
                   {rows.map((r) => (
                     <FragmentRow key={r.key} r={r} open={open === r.key} usePlanned={usePlanned}
                       toggle={() => setOpen((o) => (o === r.key ? null : r.key))}
-                      defaultRate={data.default_rate} onRate={(v) => saveRate(r.key, v)} />
+                      defaultRate={data.default_rate} onRate={(v) => saveRate(r.key, v)}
+                      others={rows.filter((x) => x.key !== r.key)} onIgnore={() => setLesson(r, false)}
+                      onMerge={(into) => merge(r, into)} onUnmerge={() => unmerge(r)} />
                   ))}
                 </tbody>
                 <tfoot>
@@ -168,9 +204,23 @@ const MonthlyReport = ({ notify }) => {
               </table>
             </div>
           )}
+          {data.ignored?.length > 0 && (
+            <details className="rep-ignored">
+              <summary>Δεν μετράνε ως μαθήματα ({data.ignored.length})</summary>
+              <ul>
+                {data.ignored.map((g) => (
+                  <li key={g.key}>
+                    <span>{g.name || 'Χωρίς τίτλο'}</span><span className="adm-muted">{hrs(Number(g.hours))} ώρ.</span>
+                    <button type="button" className="adm-link" onClick={() => setLesson(g, true)}>Είναι μάθημα</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <p className="adm-muted rep-help">
             Η τιμή ανά ώρα ισχύει για όλους τους μήνες. Άφησέ την κενή για να πάρει ο μαθητής την προεπιλεγμένη.
-            Οι μαθητές ομαδοποιούνται με το όνομα όπως είναι γραμμένο στο μάθημα. Πάτησε σε όνομα για να δεις τις ημερομηνίες.
+            Μετράνε και όσα έχεις γράψει κατευθείαν στο Google Calendar. Κεφαλαία, τόνοι και κενά δεν παίζουν ρόλο στο όνομα.
+            Πάτησε σε όνομα για τις ημερομηνίες, για να το ενώσεις με άλλον μαθητή ή να πεις ότι δεν είναι μάθημα.
           </p>
         </>
       )}
@@ -178,12 +228,12 @@ const MonthlyReport = ({ notify }) => {
   );
 };
 
-const FragmentRow = ({ r, open, toggle, usePlanned, defaultRate, onRate }) => (
+const FragmentRow = ({ r, open, toggle, usePlanned, defaultRate, onRate, others, onIgnore, onMerge, onUnmerge }) => (
   <>
     <tr className={open ? 'is-open' : ''}>
       <td>
         <button type="button" className="rep-name" onClick={toggle} aria-expanded={open}>
-          {r.name}{r.email && <small>{r.email}</small>}
+          {r.name}{r.email && <small>{r.email}</small>}{r.merged?.length > 0 && <small>μαζί με: {r.merged.join(', ')}</small>}
         </button>
       </td>
       <td>{r.lessons}</td>
@@ -197,14 +247,22 @@ const FragmentRow = ({ r, open, toggle, usePlanned, defaultRate, onRate }) => (
       <tr className="rep-detail">
         <td colSpan={5}>
           <ul>
-            {r.items.filter((i) => usePlanned || i.done).map((i) => (
-              <li key={i.start}>
+            {r.items.filter((i) => usePlanned || i.done).map((i, n) => (
+              <li key={`${i.start}-${n}`}>
                 <span>{dayFmt(i.start)}</span>
                 <span>{hrs(Number(i.hours))} ώρ.</span>
                 {!i.done && <em>προγραμματισμένο</em>}
               </li>
             ))}
           </ul>
+          <div className="rep-actions">
+            <select value="" aria-label={`Ένωση του ${r.name} με άλλον μαθητή`} onChange={(e) => e.target.value && onMerge(e.target.value)}>
+              <option value="">Είναι ο ίδιος με...</option>
+              {[...others].sort((a, b) => a.name.localeCompare(b.name, 'el')).map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
+            </select>
+            {r.merged?.length > 0 && <button type="button" className="adm-link" onClick={onUnmerge}>Χώρισέ τους ξανά</button>}
+            <button type="button" className="adm-link adm-link--danger" onClick={onIgnore}>Δεν είναι μάθημα</button>
+          </div>
         </td>
       </tr>
     )}

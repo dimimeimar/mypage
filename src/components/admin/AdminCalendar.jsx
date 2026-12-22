@@ -10,7 +10,7 @@ import '../../styles/calendar.css';
 import { supabase } from '../../supabase';
 import CalToolbar from '../common/CalToolbar';
 import LessonEditor from './LessonEditor';
-import { ChangeModal } from './ChangeRequests';
+import { ChangeModal, ChangeStrip } from './ChangeRequests';
 import { fetchPendingChanges } from './changeApi';
 import { errText, fmt, lessonTitle, minutesBetween } from './adminUtils';
 
@@ -114,13 +114,16 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
   const unsynced = lessons.filter((l) => l.status === 'approved' && !l.gcal_event_id && new Date(l.ends_at).getTime() > now).length;
   const pending = lessons.filter((l) => l.status === 'pending' && new Date(l.ends_at).getTime() > now).length + changes.length;
 
-  const events = useMemo(() => [
+  const events = useMemo(() => {
+    const asking = new Set(changes.map((c) => c.lesson_id));
+    return [
     ...lessons.map((l) => ({
       id: l.id,
       type: 'lesson',
       lesson: l,
       title: l.kind === 'block' ? l.student_name : lessonTitle(l),
-      note: l.status === 'pending' ? 'Αίτημα' : l.status === 'booked' ? 'Άμεση κράτηση'
+      asking: asking.has(l.id),
+      note: asking.has(l.id) ? '⇄ Ζητά αλλαγή ώρας' : l.status === 'pending' ? (l.moved_from ? `Αίτημα, άλλαξε ώρα (ήταν ${fmt(l.moved_from)})` : 'Αίτημα') : l.status === 'booked' ? 'Άμεση κράτηση'
         : (l.status === 'approved' && !l.gcal_event_id) ? 'Όχι ακόμα στο Google' : null,
       start: new Date(l.starts_at),
       end: new Date(l.ends_at),
@@ -140,11 +143,12 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
       type: 'change',
       change: c,
       title: `${c.lesson.student_name}`,
-      note: 'Ζητά αλλαγή εδώ',
+      note: `⇄ Θέλει εδώ (από ${fmt(c.old_starts_at)})`,
       start: new Date(c.new_starts_at),
       end: new Date(c.new_ends_at),
     })),
-  ], [lessons, google, changes]);
+    ];
+  }, [lessons, google, changes]);
 
   const eventClass = (ev) => {
     const past = ev.end.getTime() < now ? ' is-past' : '';
@@ -152,7 +156,7 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
     if (ev.type === 'change') return { className: 'adm-evbox adm-evbox--change' };
     const l = ev.lesson;
     if (l.kind === 'block') return { className: `adm-evbox adm-evbox--block${past}` };
-    return { className: `adm-evbox adm-evbox--${l.status}${l.status === 'approved' && !l.gcal_event_id ? ' is-unsynced' : ''}${past}` };
+    return { className: `adm-evbox adm-evbox--${l.status}${l.status === 'approved' && !l.gcal_event_id ? ' is-unsynced' : ''}${ev.asking ? ' is-asking' : ''}${past}` };
   };
 
   const afterChange = useCallback(async (msg, kind = 'ok', action) => {
@@ -253,6 +257,11 @@ const AdminCalendar = ({ notify, sync, onCountsChange }) => {
           <Plus size={16} /> Νέο μάθημα
         </button>
       </div>
+
+      {changes.length > 0 && (
+        <ChangeStrip changes={changes} notify={notify} onDone={(msg) => afterChange(msg)}
+          onShow={(c) => { setDate(new Date(c.new_starts_at)); if (view === 'month' || view === 'agenda') setView(isMobile ? 'day' : 'week'); }} />
+      )}
 
       <div className="cal-card__body" aria-busy={!loaded}>
         <DnDCalendar

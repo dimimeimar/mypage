@@ -66,7 +66,14 @@ export const cancelRecentBooking = async (id, cancelToken) => {
   return { success: true };
 };
 
-export const GRACE_MINUTES = 10;
+/** Μετακίνηση της μόλις γινόμενης κράτησης (έως GRACE_MINUTES, και χωρίς λογαριασμό). Ισχύει αμέσως. */
+export const moveRecentBooking = async (id, cancelToken, start) => {
+  const { error } = await supabase.rpc('move_recent_lesson', { p_id: id, p_token: cancelToken, p_start: start.toISOString() });
+  if (error) return { success: false, code: rpcCode(error) };
+  return { success: true, moved: true };
+};
+
+export const GRACE_MINUTES = 15; // ίδιο με το recent_window() στο 020
 
 /** Εβδομαδιαία σειρά (μόνο για συνδεδεμένους). Επιστρέφει { success, rows:[{starts_at, ok, reason}], code } */
 export const bookSeries = async ({ title, studentEmail, startTime, endTime, notes, weeks }) => {
@@ -106,7 +113,7 @@ export const clearRecent = () => {
 
 // Ο κωδικός σφάλματος που σηκώνει η βάση (too_soon, slot_taken, ...)
 const rpcCode = (error) => {
-  const m = /(too_soon|slot_taken|same_time|not_changeable|not_your_lesson|not_found)/.exec(error?.message || '');
+  const m = /(too_soon|slot_taken|same_time|not_changeable|not_your_lesson|not_found|window_closed)/.exec(error?.message || '');
   return m ? m[1] : 'generic';
 };
 

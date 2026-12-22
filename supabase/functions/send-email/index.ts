@@ -43,11 +43,11 @@ const cors = (req: Request) => {
 /* ───────── Μορφοποίηση ───────── */
 const TZ = 'Europe/Athens';
 const when = (iso: string, locale = 'el-GR') =>
-  new Date(iso).toLocaleString(locale, { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-const until = (iso: string) => new Date(iso).toLocaleTimeString('el-GR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString(locale, { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const until = (iso: string) => new Date(iso).toLocaleTimeString('el-GR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const span = (l: { starts_at: string; ends_at: string }) => `${when(l.starts_at)} - ${until(l.ends_at)}`;
 const spanEn = (l: { starts_at: string; ends_at: string }) =>
-  `${when(l.starts_at, 'en-GB')} - ${new Date(l.ends_at).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`;
+  `${when(l.starts_at, 'en-GB')} - ${new Date(l.ends_at).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 type Mail = { to: string; subject: string; html: string; replyTo?: string };
@@ -162,6 +162,29 @@ async function build(kind: string, ref: string): Promise<Mail[]> {
         to: ADMIN,
         subject: `Ακύρωση από μαθητή: ${l.student_name}`,
         html: layout(`<p><strong>${esc(l.student_name)}</strong>${l.student_email ? ` (${esc(l.student_email)})` : ''} ακύρωσε το μάθημα:</p><p>${esc(span(l))}</p><p>Η ώρα είναι πάλι ελεύθερη.</p>${ADMIN_LINK}`),
+      });
+      break;
+    }
+    case 'lesson_moved_by_student': {
+      // ref: <lesson_id>:<παλιά ώρα>:<νέα ώρα> σε δευτερόλεπτα (020, lessons_moved_mail)
+      const [id, a, b] = ref.split(':');
+      const { data: l } = await db.from('lessons').select('*').eq('id', id).single(); if (!l) break;
+      const oldStart = new Date(Number(a) * 1000).toISOString();
+      const newStart = new Date(Number(b) * 1000).toISOString();
+      const len = new Date(l.ends_at).getTime() - new Date(l.starts_at).getTime();
+      const to = { starts_at: newStart, ends_at: new Date(Number(b) * 1000 + len).toISOString() };
+      out.push({
+        to: ADMIN,
+        subject: `Άλλαξε ώρα στην κράτησή του: ${l.student_name}`,
+        html: layout(`<p><strong>${esc(l.student_name)}</strong>${l.student_email ? ` (${esc(l.student_email)})` : ''} μετακίνησε την κράτησή του.</p>
+          <p>Από: <s>${esc(when(oldStart))}</s><br>Σε: <strong>${esc(span(to))}</strong></p>
+          <p>${l.status === 'pending' ? 'Περιμένει την έγκρισή σου.' : 'Είναι ήδη επιβεβαιωμένη (άμεση κράτηση).'}</p>${ADMIN_LINK}`),
+      });
+      if (l.student_email) out.push({
+        to: l.student_email,
+        subject: 'Η ώρα άλλαξε / Your time was changed',
+        html: layout(`<p>Γεια σας ${esc(l.student_name)},</p><p>Η νέα ώρα είναι <strong>${esc(span(to))}</strong>.${l.status === 'pending' ? ' Θα σας ειδοποιήσω μόλις την εγκρίνω.' : ''}</p>${MY_LINK_EL}`,
+          `<p>Your new time is <strong>${esc(spanEn(to))}</strong> (Greece time).${l.status === 'pending' ? ' You will get an email once it is approved.' : ''}</p>`),
       });
       break;
     }

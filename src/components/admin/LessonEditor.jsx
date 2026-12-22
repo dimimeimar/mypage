@@ -181,7 +181,7 @@ const LessonEditor = ({ state, known, googleBusy, onClose, onChanged, notify }) 
             <button type="button" className="adm-drawer__close" onClick={onClose} aria-label="Κλείσιμο">×</button>
           </header>
           <div className="adm-modal__body">
-            <p>{fmt(ext.starts_at)} - {new Date(ext.ends_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })}</p>
+            <p>{fmt(ext.starts_at)} - {new Date(ext.ends_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</p>
             <p className="adm-muted">Αυτό υπάρχει μόνο στο Google Calendar και κλείνει την ώρα στο site. Αλλάζει ή σβήνεται από εκεί, και το site ενημερώνεται μέσα σε 5 λεπτά.</p>
           </div>
           <footer className="adm-modal__foot">

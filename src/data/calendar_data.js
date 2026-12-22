@@ -27,8 +27,8 @@ export const calendarData = {
       showMore: (total) => `+${total} ακόμα`
     },
     legend: [
-      { key: 'admin', label: 'Κλεισμένο (Εγώ)' },
-      { key: 'verified_user', label: 'Κλεισμένο (Μαθητής)' },
+      { key: 'admin', label: 'Κλεισμένο' },
+      { key: 'mine', label: 'Δικό σας μάθημα' },
       { key: 'pending_request', label: 'Σε Αναμονή' },
       { key: 'available', label: 'Διαθέσιμο' }
     ],
@@ -36,14 +36,16 @@ export const calendarData = {
       title: 'Πώς λειτουργεί;',
       items: [
         'Κάντε κλικ σε μια κενή θέση για να ξεκινήσετε κράτηση',
-        'Κάντε κλικ σε υπάρχον μάθημα για λεπτομέρειες',
-        'Αν κάνατε λάθος, μπορείτε να ακυρώσετε την κράτηση μέσα σε 10 λεπτά. Για αλλαγές αργότερα, επικοινωνήστε μαζί μου'
+        'Κάνατε λάθος; Για 15 λεπτά μετακινείτε ή ακυρώνετε την κράτηση που μόλις κάνατε, και χωρίς λογαριασμό',
+        'Συνδεδεμένοι: τα δικά σας μαθήματα έχουν άλλο χρώμα. Σύρετέ τα σε νέα ώρα ή πατήστε τα για αλλαγή ή ακύρωση'
       ]
     },
     undo: {
       booked: 'Η κράτησή σας επιβεβαιώθηκε',
       requested: 'Το αίτημά σας στάλθηκε',
-      window: 'Μπορείτε να την ακυρώσετε για ακόμα',
+      window: 'Μπορείτε να αλλάξετε την ώρα ή να ακυρώσετε για ακόμα',
+      move: 'Αλλαγή ώρας',
+      moved: 'Η ώρα άλλαξε.',
       button: 'Ακύρωση κράτησης',
       working: 'Ακύρωση...',
       done: 'Η κράτηση ακυρώθηκε.',
@@ -51,10 +53,15 @@ export const calendarData = {
       failed: 'Η ακύρωση δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
       dismiss: 'Κλείσιμο'
     },
-    signInHint: { text: 'Έχετε δικαίωμα άμεσης κράτησης;', link: 'Σύνδεση' },
+    signInHint: { text: 'Έχετε ήδη μάθημα; Για να το δείτε και να αλλάξετε ώρα:', link: 'Σύνδεση' },
+    mine: {
+      label: 'Το μάθημά σας', asked: 'Ζητήσατε αυτή την ώρα', hint: 'Τα δικά σας μαθήματα είναι με μωβ. Σύρετέ τα σε νέα ώρα ή πατήστε τα.',
+      hintMobile: 'Τα δικά σας μαθήματα είναι με μωβ. Πατήστε τα για αλλαγή ώρας ή ακύρωση.', alreadyAsked: 'Υπάρχει ήδη αίτημα αλλαγής για αυτό το μάθημα. Με νέο αίτημα αντικαθίσταται το παλιό.',
+    },
     alerts: {
       overlapSelect: 'Αυτή η ώρα είναι ήδη κλεισμένη. Παρακαλώ επιλέξτε άλλη.',
       overlapSubmit: 'Αυτή η ώρα έχει ήδη κλειστεί. Παρακαλώ επιλέξτε άλλη.',
+      tooMany: 'Έγιναν πολλές κρατήσεις σε μικρό διάστημα. Δοκιμάστε αργότερα ή στείλτε μου μήνυμα.',
       pastTime: 'Αυτή η ώρα έχει ήδη περάσει. Παρακαλώ επιλέξτε μελλοντική ώρα.',
       genericError: 'Κάτι πήγε στραβά. Παρακαλώ δοκιμάστε ξανά.'
     },
@@ -140,8 +147,8 @@ export const calendarData = {
       showMore: (total) => `+${total} more`
     },
     legend: [
-      { key: 'admin', label: 'Booked (Me)' },
-      { key: 'verified_user', label: 'Booked (Student)' },
+      { key: 'admin', label: 'Booked' },
+      { key: 'mine', label: 'Your lesson' },
       { key: 'pending_request', label: 'Pending' },
       { key: 'available', label: 'Available' }
     ],
@@ -149,14 +156,16 @@ export const calendarData = {
       title: 'How it works',
       items: [
         'Click an empty slot to start a booking',
-        'Click an existing lesson for details',
-        'If you made a mistake, you can cancel the booking within 10 minutes. For later changes, please contact me'
+        'Made a mistake? For 15 minutes you can move or cancel the booking you just made, even without an account',
+        'Signed in: your own lessons have a different colour. Drag them to a new time, or click them to change or cancel'
       ]
     },
     undo: {
       booked: 'Your booking is confirmed',
       requested: 'Your request has been sent',
-      window: 'You can still cancel it for',
+      window: 'You can change the time or cancel for another',
+      move: 'Change time',
+      moved: 'The time was changed.',
       button: 'Cancel booking',
       working: 'Cancelling...',
       done: 'The booking was cancelled.',
@@ -164,10 +173,15 @@ export const calendarData = {
       failed: 'The cancellation did not complete. Please try again.',
       dismiss: 'Close'
     },
-    signInHint: { text: 'Do you have direct booking access?', link: 'Sign in' },
+    signInHint: { text: 'Already have a lesson? To see it and change its time:', link: 'Sign in' },
+    mine: {
+      label: 'Your lesson', asked: 'You asked for this time', hint: 'Your own lessons are purple. Drag them to a new time, or click them.',
+      hintMobile: 'Your own lessons are purple. Tap them to change the time or cancel.', alreadyAsked: 'There is already a change request for this lesson. A new one replaces it.',
+    },
     alerts: {
       overlapSelect: 'This time slot is already booked. Please choose another.',
       overlapSubmit: 'This time slot has already been booked. Please choose another.',
+      tooMany: 'Too many bookings in a short time. Please try later or send me a message.',
       pastTime: 'That time has already passed. Please choose a future time.',
       genericError: 'Something went wrong. Please try again.'
     },
@@ -233,6 +247,7 @@ export const calendarData = {
 export const STATUS_COLORS = {
   admin: '#1a1a1a',
   verified_user: '#2d7a7a',
+  mine: '#6b4fb3',
   pending_request: '#d4a853',
   available: '#5a8a72'
 };

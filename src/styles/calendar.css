@@ -538,3 +538,9 @@
 .cal-sub__reset:hover { color: var(--color-teal); }
 .cal-sub__msg { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--color-teal); }
 @media (max-width: 520px) { .cal-sub { flex-direction: column; padding: 1.2rem; } }
+
+/* ───────── Τα δικά μου μαθήματα στο δημόσιο ημερολόγιο ───────── */
+.cal-mine { cursor: grab; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px #6b4fb3; }
+.rbc-calendar .rbc-event.cal-asked { cursor: pointer; outline: 2px dashed #6b4fb3; outline-offset: -2px; box-shadow: none; }
+.cal-direct--mine { border-left: 4px solid #6b4fb3; }
+.rbc-addons-dnd .rbc-addons-dnd-drag-preview { background: #6b4fb3; color: #fff; }
